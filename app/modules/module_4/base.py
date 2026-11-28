@@ -1,10 +1,11 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
+import math
 
 
 class ReturnRequestBase(ABC):
 
-    VALID_STATUSES = ("PENDING", "APPROVED", "REJECTED", "REFUNDED")
+    VALID_STATUSES = ("REQUESTED", "REVIEWING", "APPROVED", "REJECTED")
     MAX_RETURN_DAYS = 14
 
     def __init__(self, return_id, order_id, customer_id, amount, reason, days_since_delivery=0):
@@ -14,7 +15,7 @@ class ReturnRequestBase(ABC):
         self.amount = amount
         self.reason = reason
         self.days_since_delivery = days_since_delivery
-        self._status = "PENDING"
+        self._status = "REQUESTED"
         self._created_at = datetime.now()
         self._rejection_note = None
 
@@ -89,23 +90,23 @@ class ReturnRequestBase(ABC):
     def get_return_type(self):
         pass
 
+    def start_review(self):
+        if self._status != "REQUESTED":
+            raise ValueError("Sadece talep edilmiş durumundaki talepler incelemeye alınabilir.")
+        self._set_status("REVIEWING")
+
     def approve(self):
-        if self._status != "PENDING":
-            raise ValueError("Sadece PENDING (bekleyen) durumundaki talepler onaylanabilir.")
+        if self._status not in ("REQUESTED", "REVIEWING"):
+            raise ValueError("Sadece talep edilmiş veya incelemekte olan durumundaki talepler onaylanabilir.")
         if not self.validate_eligibility():
             raise ValueError("İade talebi onay için uygun değil.")
         self._set_status("APPROVED")
 
-    def reject(self, rejection_note=""):
-        if self._status != "PENDING":
-            raise ValueError("Sadece PENDING (bekleyen) durumundaki talepler reddedilebilir.")
+    def reject(self, rejection_note):
+        if self._status not in ("REQUESTED", "REVIEWING"):
+            raise ValueError("Sadece talep edilmiş veya incelemekte olan durumundaki talepler reddedilebilir.")
         self._set_status("REJECTED")
-        self._rejection_note = rejection_note
-
-    def mark_as_refunded(self):
-        if self._status != "APPROVED":
-            raise ValueError("Sadece APPROVED (onaylanmış) durumundaki talepler iade edildi olarak işaretlenebilir.")
-        self._set_status("REFUNDED")
+        self._rejection_note = rejection_note.strip()
 
     def to_dict(self):
         return {
@@ -136,12 +137,12 @@ class ReturnRequestBase(ABC):
     def is_valid_amount(amount):
         if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
             return False
-        return True
+        return math.isfinite(amount) and amount > 0
 
-    def __str__(self) -> str:
+    def __str__(self):
         return f"[{self.status}] {self.return_id} | Sipariş: {self.order_id} | Tutar: {self.amount} TL"
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return (
             f"{self.__class__.__name__}(return_id={self.return_id!r}, "
             f"order_id={self.order_id!r}, customer_id={self.customer_id!r}, "
