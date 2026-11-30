@@ -219,6 +219,10 @@ class SiparisTaban(ABC):
         self.durum = "paketlendi"
     # Siparişi iptal eder
     def iptal_et(self):
+        self.durum = "iptal edildi"
+    # Sipariş iptal edilmediyse True döner
+    def aktif_mi(self):
+        return self._durum != "iptal edildi"
     # Siparişi tek satırlık özet metne çevirir
     def ozet_yaz(self):
         return (
@@ -303,8 +307,3 @@ class SiparisTaban(ABC):
     # Siparişi okunabilir metne çevirir
     def __str__(self):
         return self.ozet_yaz()
-
-        self.durum = "iptal edildi"
-    # Sipariş iptal edilmediyse True döner
-    def aktif_mi(self):
-        return self._durum != "iptal edildi"
