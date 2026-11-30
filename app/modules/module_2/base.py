@@ -219,6 +219,91 @@ class SiparisTaban(ABC):
         self.durum = "paketlendi"
     # Siparişi iptal eder
     def iptal_et(self):
+    # Siparişi tek satırlık özet metne çevirir
+    def ozet_yaz(self):
+        return (
+            f"[{self.siparis_turu_getir()}] {self._siparis_no} - {self._musteri_adi} | "
+            f"{len(self._urunler)} kalem | toplam: {self.toplam_hesapla():.2f} TL | "
+            f"{self.teslimat_aciklamasi_getir()} | durum: {self._durum}")
+    # Siparişi sözlüğe çevirir
+    def sozluge_cevir(self):
+        veri = {
+            "siparis_turu": self.siparis_turu_getir(),
+            "siparis_no": self._siparis_no,
+            "musteri_adi": self._musteri_adi,
+            "urunler": [kalem.sozluge_cevir() for kalem in self._urunler],
+            "siparis_tarihi": self._siparis_tarihi.isoformat(),
+            "durum": self._durum,
+            "kargo_ucreti": self._kargo_ucreti,}
+        veri = {**veri, **self._ek_alanlar()}
+        return veri
+    # Geçerli durum adlarını verir
+    @classmethod
+    def gecerli_durumlari_getir(cls):
+        return cls.GECERLI_DURUMLAR
+    # Alt sınıfa özgü kurucu parametrelerini sözlükten okur
+    @classmethod
+    def _ek_alanlari_sozlukten_oku(cls, veri):
+        return {}
+    # Sözlükten sipariş nesnesi üretir
+    @classmethod
+    def sozlukten_olustur(cls, veri):
+        if not isinstance(veri, dict):
+            raise ValueError("Sipariş verisi sözlük olmalıdır.")
+        try:
+            urunler = [SiparisKalemi.sozlukten_olustur(satir) for satir in veri["urunler"]]
+            siparis = cls(
+                siparis_no=veri["siparis_no"],
+                musteri_adi=veri["musteri_adi"],
+                urunler=urunler,
+                siparis_tarihi=veri.get("siparis_tarihi"),
+                kargo_ucreti=veri.get("kargo_ucreti", 0.0),
+                **cls._ek_alanlari_sozlukten_oku(veri))
+        except KeyError as hata:
+            raise ValueError(f"Eksik alan: {hata}") from hata
+        kayitli_durum = veri.get("durum", "created")
+        if kayitli_durum not in cls.GECERLI_DURUMLAR:
+            raise ValueError(f"Geçersiz durum: {kayitli_durum}")
+        siparis._durum = kayitli_durum
+        return siparis
+    # Sayısal değerin geçerli olduğunu denetler
+    @staticmethod
+    def tutar_dogrula(deger, alan_adi, sifira_izin_ver=True):
+        if isinstance(deger, bool) or not isinstance(deger, (int, float)):
+            raise ValueError(f"{alan_adi} sayısal olmalıdır.")
+        if deger < 0 or (deger == 0 and not sifira_izin_ver):
+            raise ValueError(f"{alan_adi} geçersiz: {deger}")
+        return float(deger)
+    # Durum geçişinin kurallara uyup uymadığını söyler
+    @staticmethod
+    def gecis_gecerli_mi(mevcut_durum, yeni_durum):
+        return yeni_durum in SiparisTaban.GECISLER.get(mevcut_durum, ())
+    # Numaradan SIP-00001 biçiminde sipariş ID'si üretir
+    @staticmethod
+    def siparis_no_uret(numara, on_ek="SIP"):
+        if isinstance(numara, bool) or not isinstance(numara, int) or numara <= 0:
+            raise ValueError("Sipariş numarası pozitif tam sayı olmalıdır.")
+        return f"{on_ek}-{numara:05d}"
+    # Tarih, datetime veya ISO metnini date nesnesine çevirir
+    @staticmethod
+    def tarih_coz(deger):
+        if isinstance(deger, datetime):
+            return deger.date()
+        if isinstance(deger, date):
+            return deger
+        if isinstance(deger, str):
+            try:
+                return date.fromisoformat(deger)
+            except ValueError as hata:
+                raise ValueError(f"Geçersiz tarih: {deger}") from hata
+        raise ValueError("Tarih date, datetime veya ISO metni olmalıdır.")
+    # Siparişin kısa gösterimini verir
+    def __repr__(self):
+        return f"{type(self).__name__}(siparis_no={self._siparis_no!r}, durum={self._durum!r})"
+    # Siparişi okunabilir metne çevirir
+    def __str__(self):
+        return self.ozet_yaz()
+
         self.durum = "iptal edildi"
     # Sipariş iptal edilmediyse True döner
     def aktif_mi(self):
