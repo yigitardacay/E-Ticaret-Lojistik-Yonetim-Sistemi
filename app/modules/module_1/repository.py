@@ -1,0 +1,58 @@
+from .base import Depo
+
+# Depodaki ürün nesnelerini bellekte saklayan ve temel CRUD işlemlerini yöneten sınıf
+class DepoRepository:
+    # Ürünlerin ID anahtarıyla tutulacağı boş depo sözlüğünü başlatır
+    def __init__(self):
+        self._urunler = {}
+
+    # Geçerli bir depo ürününü ID ve SKU benzersizliğini kontrol ederek ekler
+    def urun_ekle(self, urun):
+        if not isinstance(urun, Depo):
+            raise ValueError("Sadece Depo sınıfından türeyen ürünler eklenebilir.")
+        if urun.urun_id in self._urunler:
+            raise ValueError(f"'{urun.urun_id}' ID'li ürün zaten kayıtlı.")
+        if self.sku_ile_bul(urun.sku) is not None:
+            raise ValueError(f"'{urun.sku}' SKU kodlu ürün zaten kayıtlı.")
+        self._urunler[urun.urun_id] = urun
+
+    # Ürün kimliğine göre depodaki ürünü arar ve bulursa döndürür
+    def id_ile_bul(self, urun_id):
+        if urun_id in self._urunler:
+            return self._urunler[urun_id]
+        return None
+
+    # SKU koduna göre depodaki ürünü arar ve bulursa döndürür
+    def sku_ile_bul(self, sku):
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            if urun.sku == sku:
+                return urun
+        return None
+
+    # Belirtilen ID'ye sahip ürünü depodan siler ve silinen nesneyi döndürür
+    def urun_sil(self, urun_id):
+        if urun_id not in self._urunler:
+            raise ValueError(f"'{urun_id}' ID'li ürün bulunamadı.")
+        silinen = self._urunler[urun_id]
+        del self._urunler[urun_id]
+        return silinen
+
+    # Verilen ID'ye sahip ürünün depoda kayıtlı olup olmadığını kontrol eder
+    def urun_var_mi(self, urun_id):
+        return urun_id in self._urunler
+
+    # Depodaki tüm ürün nesnelerini liste halinde döndürür
+    def tumunu_listele(self):
+        urun_listesi = []
+        for urun_id in self._urunler:
+            urun_listesi.append(self._urunler[urun_id])
+        return urun_listesi
+
+    # Depoda kayıtlı toplam ürün çeşidi sayısını döndürür
+    def __len__(self):
+        return len(self._urunler)
+
+    # Depo havuzunun özet bilgisini metin formatında döndürür
+    def __str__(self):
+        return f"DepoRepository (Kayıtlı Ürün Çeşidi: {len(self._urunler)})"
