@@ -1,4 +1,5 @@
 from .constants import TasimaLimitleri
+from .exceptions import DurumGecisHatasi, KargoHatasi
 
 
 class KargoServisi:
@@ -6,23 +7,73 @@ class KargoServisi:
         self._repo = repository
 
     def kargo_kabul_et(self, gonderi):
-        # Çok Biçimlilik 1: Kargo türüne göre kendi kabul kuralı çalışır
+        # Çok Biçimlilik 1: Her alt sınıf kendi kabul şartını kontrol eder
         gonderi.kabul_sartlarini_denetle()
-        gonderi.durum_degistir("SUBEDE_KABUL", "Kabul kontrolleri tamamlandı.")
+        gonderi.durum_degistir("SUBEDE_KABUL", "Şube kabulü yapıldı.")
         self._repo.ekle(gonderi)
         return gonderi
 
     def toplam_ucret_hesapla(self):
-        # Çok Biçimlilik 2: Her kargo alt sınıfı kendi ucret_hesapla metodunu çalıştırır
+        # Çok Biçimlilik 2: Her alt sınıf kendi ucret_hesapla metodunu çalıştırır
         toplam = 0.0
-        for gonderi in self._repo.hepsini_getir():
-            toplam += gonderi.ucret_hesapla()
+        tum_kargolar = self._repo.hepsini_getir()
+        for gonderi in tum_kargolar:
+            toplam = toplam + gonderi.ucret_hesapla()
         return round(toplam, 2)
+
+    def ortalama_teslimat_suresi(self):
+        # Çok Biçimlilik 3: Her alt sınıf kendi teslimat_suresi_saat değerini döner
+        tum_kargolar = self._repo.hepsini_getir()
+        if len(tum_kargolar) == 0:
+            return 0.0
+
+        toplam_saat = 0
+        for gonderi in tum_kargolar:
+            toplam_saat = toplam_saat + gonderi.teslimat_suresi_saat()
+        ortalama = toplam_saat / len(tum_kargolar)
+        return round(ortalama, 2)
 
     def durum_guncelle(self, takip_no, yeni_durum, aciklama=""):
         gonderi = self._repo.bul(takip_no)
         gonderi.durum_degistir(yeni_durum, aciklama)
         return gonderi
+
+    def kurye_zimmetle(self, takip_no_listesi, kurye_adi):
+        temiz_ad = kurye_adi.strip().title()
+        if len(temiz_ad) < 3:
+            raise KargoHatasi("Geçerli bir kurye adı girilmelidir.")
+
+        zimmet_sayisi = 0
+        toplam_agirlik = 0.0
+        for takip_no in takip_no_listesi:
+            gonderi = self._repo.bul(takip_no)
+            if gonderi.durum != "SUBEDE_KABUL" and gonderi.durum != "AKTARMADA":
+                raise DurumGecisHatasi("Kargo dağıtıma çıkmaya uygun değil.", gonderi.takip_no)
+
+            gonderi.durum_degistir("DAGITIMDA", f"Kurye: {temiz_ad}")
+            zimmet_sayisi = zimmet_sayisi + 1
+            toplam_agirlik = toplam_agirlik + gonderi.agirlik_kg
+
+        return {
+            "kurye": temiz_ad,
+            "adet": zimmet_sayisi,
+            "toplam_kg": round(toplam_agirlik, 2),
+        }
+
+    def arac_kapasite_kontrol(self, takip_no_listesi, maks_kg, maks_desi):
+        toplam_kg = 0.0
+        toplam_desi = 0.0
+        for takip_no in takip_no_listesi:
+            gonderi = self._repo.bul(takip_no)
+            toplam_kg = toplam_kg + gonderi.agirlik_kg
+            toplam_desi = toplam_desi + gonderi.desi
+
+        uygun_mu = toplam_kg <= maks_kg and toplam_desi <= maks_desi
+        return {
+            "uygun": uygun_mu,
+            "toplam_kg": round(toplam_kg, 2),
+            "toplam_desi": round(toplam_desi, 2),
+        }
 
     def tazminat_hesapla(self, takip_no, kayip_mi):
         gonderi = self._repo.bul(takip_no)
@@ -34,3 +85,55 @@ class KargoServisi:
         if gonderi.beyan_degeri_tl < ust_limit:
             return gonderi.beyan_degeri_tl
         return ust_limit
+
+    def hasar_tutanagi_ac(self, takip_no, aciklama):
+        gonderi = self._repo.bul(takip_no)
+        if gonderi.durum == "TESLIM_EDILDI":
+            raise DurumGecisHatasi("Teslim edilmiş kargoya hasar tutanağı açılamaz.", takip_no)
+
+        gonderi.durum_degistir("HASARLI", aciklama)
+        odenecek_tutar = self.tazminat_hesapla(takip_no, False)
+        return {
+            "takip_no": takip_no,
+            "tazminat_tl": odenecek_tutar,
+        }
+
+    def iade_baslat(self, takip_no, neden):
+        gonderi = self._repo.bul(takip_no)
+        gonderi.durum_degistir("IADE", neden)
+        return gonderi
+
+    def kargo_etiketi_yazdir(self, takip_no):
+        gonderi = self._repo.bul(takip_no)
+        etiket = f"TAKIP: {gonderi.takip_no} | ALICI: {gonderi.alici_ad} | UCRET: {gonderi.ucret_hesapla()} TL"
+        return etiket
+
+    def genel_ozet_raporu(self):
+        tum_kargolar = self._repo.hepsini_getir()
+        teslim = 0
+        iade = 0
+        hasarli = 0
+        aktif = 0
+
+        for gonderi in tum_kargolar:
+            if gonderi.durum == "TESLIM_EDILDI":
+                teslim = teslim + 1
+            elif gonderi.durum == "IADE":
+                iade = iade + 1
+            elif gonderi.durum == "HASARLI":
+                hasarli = hasarli + 1
+            else:
+                aktif = aktif + 1
+
+        return {
+            "toplam_kargo": len(tum_kargolar),
+            "teslim_edilen": teslim,
+            "aktif_yolda": aktif,
+            "iade_edilen": iade,
+            "hasarli": hasarli,
+            "toplam_gelir_tl": self.toplam_ucret_hesapla(),
+        }
+
+
+
+
