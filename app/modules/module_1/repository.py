@@ -58,8 +58,8 @@ class DepoRepository:
         return f"DepoRepository (Kayıtlı Ürün Çeşidi: {len(self._urunler)})"
 
 
-
-    def kategriye_gore_filtrele(self,kategori):
+    # Verilen kategori adına uyan depo ürünlerini liste halinde döndürür
+    def kategoriye_gore_filtrele(self,kategori):
         if isinstance(kategori,bool) or not isinstance(kategori,str) or not kategori.strip():
             raise ValueError("Kategori değeri boş olmayan metin olmalı")
         sonuc = []
@@ -69,11 +69,11 @@ class DepoRepository:
                 sonuc.append(urun)
         return sonuc
 
+    # Belirtilen bölüm ve raftaki ürünleri filtreleyerek döndürür
     def rafa_gore_filtrele(self, bolum, raf):
         if (not isinstance(bolum, str) or not isinstance(raf, str)
                 or not bolum.strip() or not raf.strip()):
             raise ValueError("Bölüm ve raf boş olmayan metin olmalı")
-
         sonuc = []
         for urun_id in self._urunler:
             urun = self._urunler[urun_id]
@@ -81,13 +81,53 @@ class DepoRepository:
                 sonuc.append(urun)
         return sonuc
 
+    # Stok durumuna göre ürünleri listeler
     def stok_durumuna_gore_filtrele(self,durum):
         if durum not in ("in_stock", "low_stock", "out_of_stock"):
-            raise ValueError("Geçersiz stok durumu.")
+            raise ValueError("Geçersiz stok durumu")
         sonuc = []
         for urun_id in self._urunler:
             urun = self._urunler[urun_id]
             if urun.stok_durumu == durum:
                 sonuc.append(urun)
         return sonuc
-        
+
+    # Kritik eşik altında kalan veya stoğu tükenen ürünleri listeler
+    def kritik_stoklari_listele(self):
+        sonuc = []
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            if urun.stok_durumu in ("low_stock", "out_of_stock"):
+                sonuc.append(urun)
+        return sonuc
+
+    # Depodaki tüm ürünlerin toplam stok adedini hesaplayıp döndürür
+    def toplam_stok_adedi(self):
+        toplam = 0
+        for urun_id in self._urunler:
+            toplam += self._urunler[urun_id].miktar
+        return toplam
+
+    # Verilen SKU kodlu üründen talep edilen adet kadar stok olup olmadığını kontrol eder
+    def stok_var_mi(self,stok_kodu,adet):
+        if isinstance(adet, bool) or not isinstance(adet, int) or adet <= 0:
+            raise ValueError("Adet pozitif tam sayı olmalıdır.")
+        urun=self.sku_ile_bul(stok_kodu)
+        if urun is None:
+            return False
+        return urun.miktar >= adet
+
+    # Sipariş onaylandığında ilgili SKU kodlu ürünün stoğundan belirtilen adedi düşer
+    def stok_azalt(self,stok_kodu,adet):
+        urun=self.sku_ile_bul(stok_kodu)
+        if urun is None:
+            raise ValueError(f"'{stok_kodu}' SKU kodlu ürün bulunamadı")
+        return urun.stok_cikar(adet)
+
+    # Sipariş iptal edildiğinde ilgili SKU kodlu ürünün stoğuna belirtilen adedi geri ekler
+    def stok_artir(self,stok_kodu,adet):
+        urun=self.sku_ile_bul(stok_kodu)
+        if urun is None:
+            raise ValueError(f"'{stok_kodu}' SKU kodlu ürün bulunamadı.")
+        return urun.stok_ekle(adet)
+    
