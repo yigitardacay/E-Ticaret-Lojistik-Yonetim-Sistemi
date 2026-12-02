@@ -56,3 +56,38 @@ class DepoRepository:
     # Depo havuzunun özet bilgisini metin formatında döndürür
     def __str__(self):
         return f"DepoRepository (Kayıtlı Ürün Çeşidi: {len(self._urunler)})"
+
+
+
+    def kategriye_gore_filtrele(self,kategori):
+        if isinstance(kategori,bool) or not isinstance(kategori,str) or not kategori.strip():
+            raise ValueError("Kategori değeri boş olmayan metin olmalı")
+        sonuc = []
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            if urun.kategori.lower() == kategori.strip().lower():
+                sonuc.append(urun)
+        return sonuc
+
+    def rafa_gore_filtrele(self, bolum, raf):
+        if (not isinstance(bolum, str) or not isinstance(raf, str)
+                or not bolum.strip() or not raf.strip()):
+            raise ValueError("Bölüm ve raf boş olmayan metin olmalı")
+
+        sonuc = []
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            if urun.bolum == bolum.strip() and urun.raf == raf.strip():
+                sonuc.append(urun)
+        return sonuc
+
+    def stok_durumuna_gore_filtrele(self,durum):
+        if durum not in ("in_stock", "low_stock", "out_of_stock"):
+            raise ValueError("Geçersiz stok durumu.")
+        sonuc = []
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            if urun.stok_durumu == durum:
+                sonuc.append(urun)
+        return sonuc
+        
