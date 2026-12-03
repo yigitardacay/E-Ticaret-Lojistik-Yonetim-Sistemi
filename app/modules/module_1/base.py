@@ -95,6 +95,11 @@ class Depo(ABC):
     def depolama_ozeti(self):
         pass
 
+    # Belirtilen talep adedi için ürünün sevkiyata uygun olup olmadığını kontrol eder
+    @abstractmethod
+    def sevkiyat_uygun_mu(self, talep_adedi):
+        pass
+
     # Mevcut miktara göre stok durumunu otomatik günceller
     def stok_durumu_guncelle(self):
         if self._miktar == 0:
