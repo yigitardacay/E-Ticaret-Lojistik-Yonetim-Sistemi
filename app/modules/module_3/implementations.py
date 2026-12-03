@@ -2,7 +2,7 @@ from .base import Gonderi
 from .constants import TasimaLimitleri
 from .exceptions import KargoHatasi
 
-    
+       
 class StandartKargo(Gonderi):
     TABAN_UCRET = 45.0
     BIRIM_FIYAT = 8.5
@@ -19,6 +19,33 @@ class StandartKargo(Gonderi):
     def kabul_sartlarini_denetle(self):
         if self.icerik_kategorisi in TasimaLimitleri.FERAGAT_GEREKTIRENLER and not self._feragat_onayli:
             raise KargoHatasi("Bu içerik için sorumluluk feragatnamesi onayı şarttır.", self.takip_no)
+        return True
+
+    def teslimat_suresi_saat(self):
+        return 72
+class KapidaOdemeliKargo(Gonderi):
+    TABAN_UCRET = 60.0
+    BIRIM_FIYAT = 9.0
+
+    def __init__(
+        self, takip_no, siparis_no, gonderici_tipi, kimlik_no, alici_ad,
+        varis_ili, agirlik_kg, en_cm, boy_cm, yukseklik_cm,
+        beyan_degeri_tl, icerik_kategorisi, tahsilat_tutari, irsaliye_no=None
+    ):
+        self.tahsilat_tutari = tahsilat_tutari
+        super().__init__(
+            takip_no, siparis_no, gonderici_tipi, kimlik_no, alici_ad,
+            varis_ili, agirlik_kg, en_cm, boy_cm, yukseklik_cm,
+            beyan_degeri_tl, icerik_kategorisi, irsaliye_no
+        )
+
+    def ucret_hesapla(self):
+        tutar = self.TABAN_UCRET + (self.ucretlendirme_birimi * self.BIRIM_FIYAT) + 25.0
+        return round(tutar, 2)
+
+    def kabul_sartlarini_denetle(self):
+        if self.tahsilat_tutari > 5000.0:
+            raise KargoHatasi("Kapıda ödeme tahsilat tutarı 5000 TL'yi geçemez.", self.takip_no)
         return True
 
     def teslimat_suresi_saat(self):

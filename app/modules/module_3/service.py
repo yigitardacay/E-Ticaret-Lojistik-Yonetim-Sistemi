@@ -38,28 +38,6 @@ class KargoServisi:
         gonderi.durum_degistir(yeni_durum, aciklama)
         return gonderi
 
-    def kurye_zimmetle(self, takip_no_listesi, kurye_adi):
-        temiz_ad = kurye_adi.strip().title()
-        if len(temiz_ad) < 3:
-            raise KargoHatasi("Geçerli bir kurye adı girilmelidir.")
-
-        zimmet_sayisi = 0
-        toplam_agirlik = 0.0
-        for takip_no in takip_no_listesi:
-            gonderi = self._repo.bul(takip_no)
-            if gonderi.durum != "SUBEDE_KABUL" and gonderi.durum != "AKTARMADA":
-                raise DurumGecisHatasi("Kargo dağıtıma çıkmaya uygun değil.", gonderi.takip_no)
-
-            gonderi.durum_degistir("DAGITIMDA", f"Kurye: {temiz_ad}")
-            zimmet_sayisi = zimmet_sayisi + 1
-            toplam_agirlik = toplam_agirlik + gonderi.agirlik_kg
-
-        return {
-            "kurye": temiz_ad,
-            "adet": zimmet_sayisi,
-            "toplam_kg": round(toplam_agirlik, 2),
-        }
-
     def arac_kapasite_kontrol(self, takip_no_listesi, maks_kg, maks_desi):
         toplam_kg = 0.0
         toplam_desi = 0.0
@@ -98,6 +76,29 @@ class KargoServisi:
             "tazminat_tl": odenecek_tutar,
         }
 
+    def iade_baslat(self, takip_no, neden):
+        gonderi = self._repo.bul(takip_no)
+        gonderi.durum_degistir("IADE", neden)
+        return gonderi
+    def arac_kapasite_kontrol(self, takip_no_listesi, maks_kg, maks_desi):
+        toplam_kg = 0.0
+        toplam_desi = 0.0
+        for takip_no in takip_no_listesi:
+            gonderi = self._repo.bul(takip_no)
+            toplam_kg += gonderi.agirlik_kg
+            toplam_desi += gonderi.desi
+        return {
+            "uygun": toplam_kg <= maks_kg and toplam_desi <= maks_desi,
+            "toplam_kg": round(toplam_kg, 2),
+            "toplam_desi": round(toplam_desi, 2),
+        }
+    def hasar_tutanagi_ac(self, takip_no, aciklama):
+        gonderi = self._repo.bul(takip_no)
+        if gonderi.durum == "TESLIM_EDILDI":
+            raise DurumGecisHatasi("Teslim edilmiş kargoya hasar tutanağı açılamaz.", takip_no)
+        gonderi.durum_degistir("HASARLI", aciklama)
+        tazminat = self.tazminat_hesapla(takip_no, kayip_mi=False)
+        return {"takip_no": takip_no, "tazminat_tl": tazminat}
     def iade_baslat(self, takip_no, neden):
         gonderi = self._repo.bul(takip_no)
         gonderi.durum_degistir("IADE", neden)

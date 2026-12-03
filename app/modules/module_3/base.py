@@ -151,7 +151,7 @@ class Gonderi(ABC):
   def toplam_gonderi_sayisi(cls):
      return cls._toplam_gonderi_sayisi
   @abstractmethod
-  def kabul_Sartlarini_denetle(self):
+  def kabul_sartlarini_denetle(self):
      pass
   @abstractmethod
   def teslimat_suresi_saat(self):
