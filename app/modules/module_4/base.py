@@ -81,10 +81,7 @@ class TemelIadeTalebi(ABC):
     # Durumu yalnızca geçerli değerlerle günceller ve geçmişe kaydeder.
     def _durum_guncelle(self, yeni_durum, aciklama=""):
         if yeni_durum not in self.GECERLI_DURUMLAR:
-            raise GecersizIadeVerisiHatasi(
-                f"Geçersiz durum: {yeni_durum}. Geçerli durumlar: {self.GECERLI_DURUMLAR}",
-                alan="durum",
-            )
+            raise GecersizIadeVerisiHatasi(f"Geçersiz durum: {yeni_durum}. Geçerli durumlar: {self.GECERLI_DURUMLAR}",alan="durum")
         onceki = self._durum
         self._durum = yeni_durum
         self._durum_gecmisi.append(
@@ -122,10 +119,7 @@ class TemelIadeTalebi(ABC):
     @teslimattan_gecen_gun.setter
     def teslimattan_gecen_gun(self, deger):
         if isinstance(deger, bool) or not isinstance(deger, int) or deger < 0:
-            raise GecersizIadeVerisiHatasi(
-                "Teslimattan bu yana geçen gün sayısı negatif olmayan bir tam sayı olmalıdır.",
-                alan="teslimattan_gecen_gun",
-            )
+            raise GecersizIadeVerisiHatasi("Teslimattan bu yana geçen gün sayısı negatif olmayan bir tam sayı olmalıdır.",alan="teslimattan_gecen_gun")
         self._teslimattan_gecen_gun = deger
 
     # İade talebinin oluşturulma tarihini döndürür.
