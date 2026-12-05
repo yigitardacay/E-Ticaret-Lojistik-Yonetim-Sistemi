@@ -101,6 +101,14 @@ class IadeServisi:
             if aranan in iade.sebep.lower():
                 eslesenler.append(iade)
         return eslesenler
+    
+    # Depodaki iade taleplerini nedenlerine göre sayarak sözlük olarak döndürür.
+    def nedene_gore_sayim_yap(self):
+        sayim = {}
+        for iade in self._depo.tumunu_getir():
+            sebep_anahtari = iade.sebep.strip().lower()
+            sayim[sebep_anahtari] = sayim.get(sebep_anahtari, 0) + 1
+        return sayim
 
     # Toplam sipariş sayısına göre iade oranı ve durum/tür dağılım raporu üretir.
     def iade_orani_raporu_uret(self, toplam_siparis_sayisi):
