@@ -1,6 +1,7 @@
 from .base import Depo
 from .implementations import StandartUrun, SogukZincirUrunu, HassasUrun, TehlikeliMaddeUrunu
 
+
 # Depodaki ürün nesnelerini bellekte saklayan ve temel CRUD işlemlerini yöneten sınıf
 class DepoRepository:
     # Ürünlerin ID anahtarıyla tutulacağı boş depo sözlüğünü başlatır
@@ -58,10 +59,9 @@ class DepoRepository:
     def __str__(self):
         return f"DepoRepository (Kayıtlı Ürün Çeşidi: {len(self._urunler)})"
 
-
     # Verilen kategori adına uyan depo ürünlerini liste halinde döndürür
-    def kategoriye_gore_filtrele(self,kategori):
-        if isinstance(kategori,bool) or not isinstance(kategori,str) or not kategori.strip():
+    def kategoriye_gore_filtrele(self, kategori):
+        if isinstance(kategori, bool) or not isinstance(kategori, str) or not kategori.strip():
             raise ValueError("Kategori değeri boş olmayan metin olmalı")
         sonuc = []
         for urun_id in self._urunler:
@@ -75,15 +75,17 @@ class DepoRepository:
         if (not isinstance(bolum, str) or not isinstance(raf, str)
                 or not bolum.strip() or not raf.strip()):
             raise ValueError("Bölüm ve raf boş olmayan metin olmalı")
+        temiz_bolum = bolum.strip().upper()
+        temiz_raf = raf.strip().upper()
         sonuc = []
         for urun_id in self._urunler:
             urun = self._urunler[urun_id]
-            if urun.bolum == bolum.strip() and urun.raf == raf.strip():
+            if urun.bolum.upper() == temiz_bolum and urun.raf.upper() == temiz_raf:
                 sonuc.append(urun)
         return sonuc
 
     # Stok durumuna göre ürünleri listeler
-    def stok_durumuna_gore_filtrele(self,durum):
+    def stok_durumuna_gore_filtrele(self, durum):
         if durum not in ("in_stock", "low_stock", "out_of_stock"):
             raise ValueError("Geçersiz stok durumu")
         sonuc = []
@@ -110,39 +112,82 @@ class DepoRepository:
         return toplam
 
     # Verilen SKU kodlu üründen talep edilen adet kadar stok olup olmadığını kontrol eder
-    def stok_var_mi(self,stok_kodu,adet):
+    def stok_var_mi(self, stok_kodu, adet):
         if isinstance(adet, bool) or not isinstance(adet, int) or adet <= 0:
             raise ValueError("Adet pozitif tam sayı olmalıdır.")
-        urun=self.sku_ile_bul(stok_kodu)
+        urun = self.sku_ile_bul(stok_kodu)
         if urun is None:
             return False
         return urun.miktar >= adet
 
     # Sipariş onaylandığında ilgili SKU kodlu ürünün stoğundan belirtilen adedi düşer
-    def stok_azalt(self,stok_kodu,adet):
-        urun=self.sku_ile_bul(stok_kodu)
+    def stok_azalt(self, stok_kodu, adet):
+        urun = self.sku_ile_bul(stok_kodu)
         if urun is None:
             raise ValueError(f"'{stok_kodu}' SKU kodlu ürün bulunamadı")
-        return urun.stok_cikar(adet)
+        urun.stok_cikar(adet)
+        return urun.miktar
 
     # Sipariş iptal edildiğinde ilgili SKU kodlu ürünün stoğuna belirtilen adedi geri ekler
-    def stok_artir(self,stok_kodu,adet):
-        urun=self.sku_ile_bul(stok_kodu)
+    def stok_artir(self, stok_kodu, adet):
+        urun = self.sku_ile_bul(stok_kodu)
         if urun is None:
             raise ValueError(f"'{stok_kodu}' SKU kodlu ürün bulunamadı.")
-        return urun.stok_ekle(adet)
+        urun.stok_ekle(adet)
+        return urun.miktar
+
+    # Belirtilen depo bölümündeki tüm ürünleri filtreleyerek listeler
+    def bolume_gore_filtrele(self, bolum):
+        if isinstance(bolum, bool) or not isinstance(bolum, str) or not bolum.strip():
+            raise ValueError("bolum boş olmayan metin olmalı")
+        temiz_bolum = bolum.strip().upper()
+        sonuc = []
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            if urun.bolum.upper() == temiz_bolum:
+                sonuc.append(urun)
+        return sonuc
+
+    # Kritik stok seviyesindeki ürünler için önerilen sipariş miktarlarını hesaplar
+    def tedarik_onerisi_listele(self):
+        oneriler = []
+        for urun in self.kritik_stoklari_listele():
+            hedef_stok = urun.kritik_esik_hesapla() * 2
+            eksik_adet = hedef_stok - urun.miktar
+            if eksik_adet > 0:
+                oneriler.append({
+                    "urun_id": urun.urun_id,
+                    "sku": urun.sku,
+                    "ad": urun.ad,
+                    "mevcut": urun.miktar,
+                    "onerilen_siparis": eksik_adet,
+                })
+        return oneriler
+
+    # Kategori bazında toplam stok miktarlarını sözlük olarak döndürür
+    def kategori_stok_ozeti(self):
+        ozet = {}
+        for urun_id in self._urunler:
+            urun = self._urunler[urun_id]
+            kategori = urun.kategori
+            if kategori in ozet:
+                ozet[kategori] += urun.miktar
+            else:
+                ozet[kategori] = urun.miktar
+        return ozet
+
 
 # Depo kapasite kurallarını, bölüm yerleşimini ve stok hareketlerini yönetir
 class DepoServisi:
     # Depo havuzu ve varsayılan raf kapasitesi ile servisi başlatır
-    def __init__(self,depo_repo,varsayilan_raf_kapasitesi=100):
-        if not isinstance(depo_repo,DepoRepository):
+    def __init__(self, depo_repo, varsayilan_raf_kapasitesi=100):
+        if not isinstance(depo_repo, DepoRepository):
             raise ValueError("depo_repo DepoRepository içinde değil")
-        self._depo_repo=depo_repo
+        self._depo_repo = depo_repo
 
-        if isinstance(varsayilan_raf_kapasitesi,bool) or not isinstance(varsayilan_raf_kapasitesi,int) or varsayilan_raf_kapasitesi <= 0:
+        if isinstance(varsayilan_raf_kapasitesi, bool) or not isinstance(varsayilan_raf_kapasitesi, int) or varsayilan_raf_kapasitesi <= 0:
             raise ValueError("Varsayılan raf kapasitesi pozitif tam sayı olmalı")
-        self._varsayilan_raf_kapasitesi=varsayilan_raf_kapasitesi
+        self._varsayilan_raf_kapasitesi = varsayilan_raf_kapasitesi
 
         self._bolum_kapasiteleri = {}
         self._islem_gecmisi = []
@@ -154,8 +199,8 @@ class DepoServisi:
 
     # Varsayılan raf kapasitesinin pozitif tam sayı olmasını sağlar
     @varsayilan_raf_kapasitesi.setter
-    def varsayilan_raf_kapasitesi(self,yeni):
-        if isinstance(yeni,bool) or not isinstance(yeni,int) or yeni <= 0:
+    def varsayilan_raf_kapasitesi(self, yeni):
+        if isinstance(yeni, bool) or not isinstance(yeni, int) or yeni <= 0:
             raise ValueError("Yeni raf kapasitesi değeri pozitif tam sayı olmalı")
         self._varsayilan_raf_kapasitesi = yeni
 
@@ -188,35 +233,34 @@ class DepoServisi:
     def urunu_depoya_yerlestir(self, urun):
         if not isinstance(urun, Depo):
             raise ValueError("Geçerli bir depo ürünü verilmelidir.")
-        
+
         if isinstance(urun, SogukZincirUrunu) and not urun.bolum.upper().startswith("SOGUK"):
             raise ValueError("Soğuk zincir ürünleri yalnızca SOGUK bölümlerine yerleştirilebilir.")
-        
+
         if isinstance(urun, TehlikeliMaddeUrunu) and not urun.bolum.upper().startswith("TEHLIKE"):
             raise ValueError("Tehlikeli maddeler yalnızca TEHLIKE bölümlerine yerleştirilebilir.")
 
         if isinstance(urun, HassasUrun) and not urun.bolum.upper().startswith("HASSAS"):
             raise ValueError("Hassas ürünler yalnızca HASSAS bölümlerine yerleştirilebilir.")
 
-        if urun.miktar > self.rafta_kalan_bosluk(urun.bolum, urun.raf): 
+        if urun.miktar > self.rafta_kalan_bosluk(urun.bolum, urun.raf):
             raise ValueError("Raf kapasitesi yetersiz.")
-        
-        else:
-            self._depo_repo.urun_ekle(urun)
-            self._islem_gecmisi.append({"islem": "yerlestirme", "urun_id": urun.urun_id, "sku": urun.sku, "miktar": urun.miktar})
+
+        self._depo_repo.urun_ekle(urun)
+        self._islem_gecmisi.append({"islem": "yerlestirme", "urun_id": urun.urun_id, "sku": urun.sku, "miktar": urun.miktar})
 
     # Raf kapasitesini aşmayacak şekilde mevcut ürünün stoğuna ekleme yapar
     def stoga_ekle(self, urun_id, adet):
         urun = self._depo_repo.id_ile_bul(urun_id)
         if urun is None:
             raise ValueError(f"'{urun_id}' ID'li ürün bulunamadı.")
-        
+
         if isinstance(adet, bool) or not isinstance(adet, int) or adet <= 0:
             raise ValueError("Urun adedi pozitif tam sayı olmalı")
 
         if adet > self.rafta_kalan_bosluk(urun.bolum, urun.raf):
             raise ValueError("Raf kapasitesi yetersiz.")
-        
+
         urun.stok_ekle(adet)
         self._islem_gecmisi.append({"islem": "stok_ekle", "urun_id": urun.urun_id, "sku": urun.sku, "miktar": adet})
         return urun.miktar
@@ -226,10 +270,10 @@ class DepoServisi:
         urun = self._depo_repo.id_ile_bul(urun_id)
         if urun is None:
             raise ValueError(f"'{urun_id}' ID'li ürün bulunamadı.")
-        
-        kalan = urun.stok_cikar(adet)
+
+        urun.stok_cikar(adet)
         self._islem_gecmisi.append({"islem": "stok_cikar", "urun_id": urun.urun_id, "sku": urun.sku, "miktar": adet})
-        return kalan
+        return urun.miktar
 
     # Ürünü bölüm uyumu ve hedef kapasitesini kontrol ederek başka rafa taşır
     def raf_transferi_yap(self, urun_id, yeni_bolum, yeni_raf):
@@ -271,7 +315,7 @@ class DepoServisi:
                 sorunlu.append({"sku": sku, "sebep": "Ürün depoda bulunamadı."})
             elif urun.miktar < adet:
                 sorunlu.append({"sku": sku, "sebep": "Yetersiz stok."})
-            elif not urun.sevkiyat_uygun_mu():
+            elif not urun.sevkiyat_uygun_mu(adet):
                 sorunlu.append({"sku": sku, "sebep": "Ürün sevkiyat koşullarına uygun değil."})
             else:
                 uygunlar.append(sku)
@@ -313,4 +357,52 @@ class DepoServisi:
             if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
                 raise ValueError("Limit pozitif tam sayı olmalıdır.")
             return list(self._islem_gecmisi[-limit:])
-        return list(self._islem_gecmisi)              
+        return list(self._islem_gecmisi)
+
+    # Birden fazla ürünü kuralları denetleyerek sırayla depoya yerleştirir
+    def toplu_urun_yerlestir(self, urun_listesi):
+        if not isinstance(urun_listesi, (tuple, list)) or len(urun_listesi) == 0:
+            raise ValueError("urun listesi bir liste ve ya tuple olmalı")
+        yerlesen_sayisi = 0
+        for urun in urun_listesi:
+            self.urunu_depoya_yerlestir(urun)
+            yerlesen_sayisi += 1
+        return yerlesen_sayisi
+
+    # Sevkiyat koşullarına uygun ve stoğu bulunan tüm ürünleri listeler
+    def sevkiyata_hazir_urunler(self):
+        hazirlar = []
+        for urun in self._depo_repo.tumunu_listele():
+            if urun.miktar > 0 and urun.sevkiyat_uygun_mu(1):
+                hazirlar.append(urun)
+        return hazirlar
+
+    # Koşulları sağlamadığı için sevkiyata uygun olmayan ürünleri listeler
+    def sevkiyat_engelli_urunler(self):
+        engelliler = []
+        for urun in self._depo_repo.tumunu_listele():
+            if urun.miktar <= 0 or not urun.sevkiyat_uygun_mu(1):
+                engelliler.append(urun)
+        return engelliler
+
+    # Depoda ürün bulunan tüm bölümlerin doluluk raporlarını liste halinde döndürür
+    def tum_bolumlerin_ozeti(self):
+        bolumler = []
+        for urun in self._depo_repo.tumunu_listele():
+            bolum = str(urun.bolum).upper()
+            if bolum not in bolumler:
+                bolumler.append(bolum)
+        bolumler.sort()
+        raporlar = []
+        for bolum in bolumler:
+            raporlar.append(self.bolum_doluluk_raporu(bolum))
+        return raporlar
+
+    # Deponun genel stok, kritik ürün ve sevkiyat uygunluk durumunu özet metin olarak döndürür
+    def depo_genel_durum_metni(self):
+        toplam_cesit = len(self._depo_repo)
+        toplam_adet = self._depo_repo.toplam_stok_adedi()
+        kritik_sayisi = len(self._depo_repo.kritik_stoklari_listele())
+        hazir_sayisi = len(self.sevkiyata_hazir_urunler())
+        engelli_sayisi = len(self.sevkiyat_engelli_urunler())
+        return f"Depo Özeti -> Çeşit: {toplam_cesit}, Toplam Stok: {toplam_adet}, Kritik Ürün: {kritik_sayisi}, Sevkiyata Hazır: {hazir_sayisi}, Sevkiyat Engelli: {engelli_sayisi}"

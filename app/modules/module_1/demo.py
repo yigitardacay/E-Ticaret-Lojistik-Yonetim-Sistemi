@@ -16,12 +16,12 @@ def ornek_depo_olustur():
     servis.bolum_kapasitesi_tanimla("HASSAS-C", 50)
 
     urunler = [
-        StandartUrun("URN-101", "Kablosuz Klavye", "SKU-KLV-01", "Elektronik", 45, "GENEL-A", "R1", 730),
-        StandartUrun("URN-102", "Ofis Sandalyesi", "SKU-SND-02", "Mobilya", 8, "GENEL-A", "R2", 1825),
-        SogukZincirUrunu("URN-201", "Organik Süt 1L", "SKU-SUT-01", "Gıda", 35, "SOGUK-A", "R1", 2.0, 6.0, 4.2),
-        SogukZincirUrunu("URN-202", "Dondurulmuş Somon", "SKU-SMN-02", "Gıda", 20, "SOGUK-A", "R2", -20.0, -15.0, -9.5),
-        HassasUrun("URN-301", "Kristal Avize", "SKU-AVZ-01", "Aydınlatma", 12, "HASSAS-C", "R1", "yuksek", 2),
-        TehlikeliMaddeUrunu("URN-401", "Endüstriyel Çözücü", "SKU-COZ-01", "Kimyasal", 18, "TEHLIKE-B", "R1", "Yanıcı Sıvı", True),
+        StandartUrun("Kablosuz Klavye", "URN-101", "SKU-KLV-01", "R1", "GENEL-A", "Elektronik", 45, "in_stock", 15),
+        StandartUrun("Ofis Sandalyesi", "URN-102", "SKU-SND-02", "R2", "GENEL-A", "Mobilya", 8, "in_stock", 10),
+        SogukZincirUrunu("Organik Süt 1L", "URN-201", "SKU-SUT-01", "R1", "SOGUK-A", "Gıda", 35, "in_stock", 4.0, "2026-12-20"),
+        SogukZincirUrunu("Dondurulmuş Somon", "URN-202", "SKU-SMN-02", "R2", "SOGUK-A", "Gıda", 20, "in_stock", -18.0, "2027-03-15"),
+        HassasUrun("Kristal Avize", "URN-301", "SKU-AVZ-01", "R1", "HASSAS-C", "Aydınlatma", 12, "in_stock", "yuksek"),
+        TehlikeliMaddeUrunu("Zehirli Kimyasal", "URN-401", "SKU-COZ-01", "R1", "TEHLIKE-B", "Kimyasal", 18, "in_stock", "zehirli", False),
     ]
 
     servis.toplu_urun_yerlestir(urunler)
@@ -32,7 +32,7 @@ def ornek_depo_olustur():
 def polimorfizm_ozetlerini_goster(repo):
     print("\n--- 1. POLİMORFİK ÜRÜN ÖZETLERİ VE SEVKİYAT DURUMU ---")
     for urun in repo.tumunu_listele():
-        uygunluk = "Uygun" if urun.sevkiyat_uygun_mu() else "Uygun Değil"
+        uygunluk = "Uygun" if urun.sevkiyat_uygun_mu(1) else "Uygun Değil"
         print(
             f"[{urun.sku}] {urun.depolama_ozeti()} | "
             f"Kritik Eşik: {urun.kritik_esik_hesapla()} | "
@@ -43,7 +43,7 @@ def polimorfizm_ozetlerini_goster(repo):
 # Bölüm kısıtlarını, raf kapasitesi aşımını ve raf transferini test eder
 def kural_ve_transfer_senaryosu(servis):
     print("\n--- 2. BÖLÜM KURALLARI, KAPASİTE VE RAF TRANSFERİ ---")
-    hatali_soguk = SogukZincirUrunu("URN-999", "Taze Peynir", "SKU-PEY-99", "Gıda", 10, "GENEL-A", "R1", 2.0, 6.0, 4.0)
+    hatali_soguk = SogukZincirUrunu("Taze Peynir", "URN-999", "SKU-PEY-99", "R1", "GENEL-A", "Gıda", 10, "in_stock", 4.0, "2026-12-25")
     try:
         servis.urunu_depoya_yerlestir(hatali_soguk)
     except ValueError as hata:
@@ -71,8 +71,8 @@ def siparis_koprusu_ve_sevkiyat_testi(repo, servis):
 
     sevkiyat_talebi = [
         ("SKU-KLV-01", 10),
-        ("SKU-SMN-02", 5),
-        ("SKU-AVZ-01", 50),
+        ("SKU-AVZ-01", 12),
+        ("SKU-SMN-02", 50),
         ("SKU-YOK-00", 1),
     ]
     sevkiyat_sonucu = servis.toplu_sevkiyat_kontrolu(sevkiyat_talebi)
@@ -114,7 +114,7 @@ def sevkiyat_uygunluk_listesi_yazdir(servis):
     for rapor in servis.tum_bolumlerin_ozeti():
         print(
             f"  - Bölüm {rapor['bolum']}: {rapor['cesit_sayisi']} çeşit, "
-            f"{rapor['toplam_miktar']}/{rapor['kapasite']} adet (%{rapor['doluluk_orani']})"
+            f"{rapor['toplam_miktar']} adet, Aktif Raf: {rapor['aktif_raf_sayisi']} (%{rapor['doluluk_orani']})"
         )
 
 
@@ -124,7 +124,7 @@ def temel_dogrulama_kontrolleri(repo, servis):
     assert len(repo) == 6
     assert repo.toplam_stok_adedi() == 142
 
-    klavye = repo.id_ile_getir("URN-101")
+    klavye = repo.id_ile_bul("URN-101")
     assert klavye.miktar == 49
     assert klavye.bolum == "GENEL-B"
     assert klavye.raf == "R3"
