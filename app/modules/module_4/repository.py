@@ -59,6 +59,7 @@ class IadeDeposu:
                 eslesenler.append(iade)
         return eslesenler
     
+    # Müşteriye göre filtreler ve döndürür.
     def musteriye_gore_filtrele(self, musteri_id):
         eslesenler = []
         for iade in self._iadeler.values():   
@@ -66,6 +67,7 @@ class IadeDeposu:
                 eslesenler.append(iade)
         return eslesenler
     
+    # Türe göre filtreleme yapar ve döndürür.
     def ture_gore_filtrele(self, iade_turu):
         eslesenler = []
         for iade in self._iadeler.values():   
@@ -73,6 +75,7 @@ class IadeDeposu:
                 eslesenler.append(iade)
         return eslesenler
     
+    # Tutara göre filtereler, kontrollerini yapıp döndürür.
     def tutara_gore_filtrele(self, tutar):
         if isinstance(tutar, bool) or not isinstance(tutar, (int, float)) or tutar <=0:
             raise GecersizIadeVerisiHatasi("Tutar 0'dan büyük bir sayı olmalıdır.", alan="tutar")
@@ -82,6 +85,7 @@ class IadeDeposu:
                 eslesenler.append(iade)
         return eslesenler
     
+    # Detaylı filtrelendirme yapar, kontrollerini yapıp döndürür.
     def gelismis_filtrele(self, musteri_id=None, durum=None, iade_turu=None, tutar=None):
         if tutar is not None and (isinstance(tutar, bool) or not isinstance(tutar, (int,float)) or tutar <= 0):
             raise GecersizIadeVerisiHatasi("Tutar 0'dan büyük bir sayı olmalıdır.", alan="tutar")
@@ -98,15 +102,19 @@ class IadeDeposu:
             eslesenler.append(iade)
         return eslesenler
     
+    # İşlem geçmişini liste halinde döndürür.
     def islem_gecmisini_getir(self):
         return list(self._islem_gecmisi)
     
+    # İade ID var mı diye kontrol eder ve döndürür.
     def var_mi(self, iade_id):
         return iade_id in self._iadeler
     
+    # Toplam kayıt sayısını döndürür.
     def toplam_kayit_sayisi(self):
         return len(self._iadeler)
     
+    # Durum dağılımını yapar ve döndürür.
     def durum_dagilimi(self):
         dagilim = {}
         for iade in self._iadeler.values():
@@ -117,6 +125,7 @@ class IadeDeposu:
                 dagilim[durum] = 1
         return dagilim
     
+    # Tür dağılımını yapar ve döndürür.
     def tur_dagilimi(self):
         dagilim = {}
         for iade in self._iadeler.values():
@@ -127,12 +136,14 @@ class IadeDeposu:
                 dagilim[tur] = 1
         return dagilim
     
+    # İade taleplerini sözlüğe çevirir.
     def tumunu_sozluge_cevir(self):
         liste = []
         for iade in self._iadeler.values():
             liste.append(iade.sozluge_cevir())
         return liste
     
+    # İade kaydı siler ve geçmiş kaydına ekler.
     def temizle(self):
         silinen_adet = len(self._iadeler)
         self._iadeler.clear()
