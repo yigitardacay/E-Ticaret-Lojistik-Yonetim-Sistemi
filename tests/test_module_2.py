@@ -177,3 +177,160 @@ class SiparisOlusturmaTestleri(unittest.TestCase):
         siparis.onayla()
         with self.assertRaises(ValueError):
             siparis.urun_cikar("A1")
+# Durum geçişi testleri
+class DurumGecisiTestleri(unittest.TestCase):
+    # Normal akış olusturuldu, onaylandı, paketlendi şeklinde ilerler
+    def test_normal_akis(self):
+        siparis = standart_siparis_uret()
+        siparis.onayla()
+        self.assertEqual(siparis.durum, "onaylandı")
+        siparis.paketle()
+        self.assertEqual(siparis.durum, "paketlendi")
+    # oluşturulmus durumundan doğrudan paketlendi olunamaz
+    def test_onaydan_once_paketlenemez(self):
+        with self.assertRaises(ValueError):
+            standart_siparis_uret().paketle()
+    # İptal edilen sipariş onaylanamaz
+    def test_iptal_edilen_siparis_onaylanamaz(self):
+        siparis = standart_siparis_uret()
+        siparis.iptal_et()
+        with self.assertRaises(ValueError):
+            siparis.onayla()
+    # İki kez iptal edilemez
+    def test_iki_kez_iptal_edilemez(self):
+        siparis = standart_siparis_uret()
+        siparis.iptal_et()
+        with self.assertRaises(ValueError):
+            siparis.iptal_et()
+    # İki kez onaylanamaz
+    def test_iki_kez_onaylanamaz(self):
+        siparis = standart_siparis_uret()
+        siparis.onayla()
+        with self.assertRaises(ValueError):
+            siparis.onayla()
+    # Geçersiz durum adı reddedilir
+    def test_gecersiz_durum_adi_reddedilir(self):
+        siparis = standart_siparis_uret()
+        with self.assertRaises(ValueError):
+            siparis.durum = "teslim_edildi"
+    # Durum geçmişi her geçişi kaydeder
+    def test_gecmis_her_gecisi_kaydeder(self):
+        siparis = standart_siparis_uret()
+        siparis.onayla()
+        siparis.paketle()
+        self.assertEqual([kayit[0] for kayit in siparis.gecmis], ["olusturuldu", "onaylandı", "paketlendi"])
+
+    # Geçiş kuralı statik metotla sorgulanabilir
+    def test_gecis_kurali_statik_metotla_sorgulanir(self):
+        self.assertTrue(SiparisTaban.gecis_gecerli_mi("olusturuldu", "onaylandı"))
+        self.assertFalse(SiparisTaban.gecis_gecerli_mi("olusturuldu", "paketlendi"))
+        self.assertFalse(SiparisTaban.gecis_gecerli_mi("iptal_edildi", "onaylandı"))
+
+    # Geçerli durum listesi sınıf metoduyla alınır
+    def test_gecerli_durumlar_sinif_metoduyla_alinir(self):
+        self.assertEqual(StandartSiparis.gecerli_durumlari_getir(), ("olusturuldu", "onaylandı", "paketlendi", "iptal_edildi"))
+    # İptal edilmiş sipariş aktif sayılmaz
+    def test_aktif_mi(self):
+        siparis = standart_siparis_uret()
+        self.assertTrue(siparis.aktif_mi())
+        siparis.iptal_et()
+        self.assertFalse(siparis.aktif_mi())
+# Tutar hesaplama testleri
+class TutarHesaplamaTestleri(unittest.TestCase):
+    # Standart sipariş ara toplam ve kargoyu toplar
+    def test_standart_toplam(self):
+        siparis = standart_siparis_uret(kargo_ucreti=15)
+        self.assertEqual(siparis.ara_toplam, 45.0)
+        self.assertEqual(siparis.toplam_hesapla(), 60.0)
+    # toplam_tutar özelliği toplam_hesapla ile aynıdır
+    def test_toplam_tutar_ozelligi(self):
+        siparis = standart_siparis_uret(kargo_ucreti=15)
+        self.assertEqual(siparis.toplam_tutar, siparis.toplam_hesapla())
+    # Hızlı sipariş hızlı teslimat ücretini ekler
+    def test_hizli_siparis_toplami(self):
+        siparis = hizli_siparis_uret(hizli_teslimat_ucreti=30, kargo_ucreti=10)
+        self.assertEqual(siparis.kargo_ucreti_hesapla(), 10.0)
+        self.assertEqual(siparis.ek_tutar_hesapla(), 30.0)
+        self.assertEqual(siparis.toplam_hesapla(), 85.0)
+    # Kurumsal sipariş indirim uygular
+    def test_kurumsal_toplam(self):
+        siparis = kurumsal_siparis_uret(indirim_orani=0.2, kargo_ucreti=10)
+        self.assertEqual(siparis.indirim_tutari, 9.0)
+        self.assertEqual(siparis.toplam_hesapla(), 46.0)
+    # İndirim sıfırsa kurumsal toplam ara toplama eşittir
+    def test_kurumsal_indirimsiz_toplam(self):
+        siparis = kurumsal_siparis_uret(indirim_orani=0)
+        self.assertEqual(siparis.toplam_hesapla(), siparis.ara_toplam)
+    # Aşırı indirim oranı reddedilir
+    def test_kurumsal_indirim_siniri(self):
+        with self.assertRaises(ValueError):
+            kurumsal_siparis_uret(indirim_orani=0.9)
+    # Negatif indirim oranı reddedilir
+    def test_kurumsal_negatif_indirim(self):
+        with self.assertRaises(ValueError):
+            kurumsal_siparis_uret(indirim_orani=-0.1)
+    # Negatif kargo ücreti reddedilir
+    def test_negatif_kargo_reddedilir(self):
+        with self.assertRaises(ValueError):
+            standart_siparis_uret(kargo_ucreti=-5)
+    # Şirket adı boş olamaz
+    def test_sirket_adi_zorunludur(self):
+        with self.assertRaises(ValueError):
+            kurumsal_siparis_uret(sirket_adi=" ")
+    # Standart siparişte sıfır gün teslimat reddedilir
+    def test_standart_sifir_gun_reddedilir(self):
+        with self.assertRaises(ValueError):
+            standart_siparis_uret(teslimat_gunu=0)
+    # Ürün eklenince toplam güncellenir
+    def test_urun_eklenince_toplam_guncellenir(self):
+        siparis = standart_siparis_uret()
+        siparis.urun_ekle(SiparisKalemi("C3", "Silgi", 5, 4))
+        self.assertEqual(siparis.ara_toplam, 65.0)
+# Çok biçimlilik testleri
+class CokBicimlilikTestleri(unittest.TestCase):
+    # Aynı çağrı her türde farklı sonuç verir
+    def test_ayni_cagri_farkli_sonuc_verir(self):
+        siparisler =[ standart_siparis_uret(kargo_ucreti=20),hizli_siparis_uret(hizli_teslimat_ucreti=40),kurumsal_siparis_uret(indirim_orani=0.5),]
+        toplamlar = [siparis.toplam_hesapla() for siparis in siparisler]
+        self.assertEqual(toplamlar, [65.0, 85.0, 22.5])
+    # Teslimat süresi türe göre değişir
+    def test_teslimat_suresi_ture_gore_degisir(self):
+        self.assertEqual(standart_siparis_uret().tahmini_teslimat_gunu_getir(), 5)
+        self.assertEqual(hizli_siparis_uret().tahmini_teslimat_gunu_getir(), 1)
+        self.assertEqual(kurumsal_siparis_uret().tahmini_teslimat_gunu_getir(), 3)
+    # Tür adları farklıdır
+    def test_siparis_tur_adlari(self):
+        adlar = {standart_siparis_uret().siparis_turu_getir(), hizli_siparis_uret().siparis_turu_getir(), kurumsal_siparis_uret().siparis_turu_getir()}
+        self.assertEqual(adlar, {"standart", "hizli", "kurumsal"})
+    # ozet_yaz şablon metodu türe özgü değerleri kullanır
+    def test_ozet_turune_ozgu_degerleri_kullanir(self):
+        metin = hizli_siparis_uret(hizli_teslimat_ucreti=40).ozet_yaz()
+        self.assertIn("[hizli]", metin)
+        self.assertIn("85.00", metin)
+    # Tüm alt sınıflar SiparisTaban örneğidir
+    def test_tum_alt_siniflar_siparis_taban_ornegidir(self):
+        for siparis in (standart_siparis_uret(), hizli_siparis_uret(), kurumsal_siparis_uret()):
+            self.assertIsInstance(siparis, SiparisTaban)
+    # str ve repr beklenen biçimdedir
+    def test_str_ve_repr(self):
+        siparis = standart_siparis_uret()
+        self.assertEqual(str(siparis), siparis.ozet_yaz())
+        self.assertIn("StandartSiparis", repr(siparis))
+    # Ek tutar türe göre farklı hesaplanır
+    def test_ek_tutar_ture_gore_farkli_hesaplanir(self):
+        siparisler = [standart_siparis_uret(), hizli_siparis_uret(hizli_teslimat_ucreti=40), kurumsal_siparis_uret(indirim_orani=0.2)]
+        self.assertEqual([siparis.ek_tutar_hesapla() for siparis in siparisler], [0.0, 40.0, -9.0])
+    # Kargo ücreti tüm türlerde taban sınıftan gelir
+    def test_kargo_ucreti_tum_turlerde_ortaktir(self):
+        for uretici in (standart_siparis_uret, hizli_siparis_uret, kurumsal_siparis_uret):
+            self.assertEqual(uretici(kargo_ucreti=7).kargo_ucreti_hesapla(), 7.0)
+    # Negatif kargo ücreti hiçbir türde kabul edilmez
+    def test_negatif_kargo_tum_turlerde_reddedilir(self):
+        for uretici in (standart_siparis_uret, hizli_siparis_uret, kurumsal_siparis_uret):
+            with self.assertRaises(ValueError):
+                uretici(kargo_ucreti=-1)
+    # Teslimat açıklaması türe göre farklı yazılır
+    def test_teslimat_aciklamasi_ture_gore_farkli_yazilir(self):
+        self.assertEqual(standart_siparis_uret(teslimat_gunu=4).teslimat_aciklamasi_getir(), "standart teslimat 4 gün")
+        self.assertIn("ertesi gün", hizli_siparis_uret().teslimat_aciklamasi_getir())
+        self.assertIn("%15", kurumsal_siparis_uret(indirim_orani=0.15).teslimat_aciklamasi_getir())
