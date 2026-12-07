@@ -70,7 +70,6 @@ class SogukZincirUrunu(Depo):
             raise ValueError("Talep adedi pozitif olmalı")
         return talep_adedi <= 50 and self.miktar >= talep_adedi
 
-
     # Ürünün son kullanma tarihini döndürür
     @property
     def son_kullanma_tarihi(self):
@@ -83,7 +82,7 @@ class SogukZincirUrunu(Depo):
     # Ürünün özel metodu (depolama özeti) değerini döndürür
     def depolama_ozeti(self):
         return f"Soğuk Zincir Ürünü: {self.ad} | Konum: {self.bolum}/{self.raf} | Sıcaklık: {self.hedef_sicaklik}°C | SKT: {self.son_kullanma_tarihi}"
-
+    
 # Kırılganlık seviyesine göre kritik eşik belirleyen hassas ürünleri yöneten alt sınıf
 class HassasUrun(Depo):
     # Hassas ürünü kırılganlık seviyesi değeriyle başlatır
