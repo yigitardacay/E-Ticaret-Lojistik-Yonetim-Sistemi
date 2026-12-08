@@ -1,3 +1,4 @@
+from app.modules.module_1.base import Depo
 from app.modules.module_1.implementations import (
     StandartUrun,
     SogukZincirUrunu,
@@ -66,3 +67,248 @@ def test_depo_servisi_kurallar_ve_raporlar():
     assert dogru.raf == "R2"
     assert len(servis.sevkiyata_hazir_urunler()) == 1
     assert len(servis.tum_bolumlerin_ozeti()) == 1
+
+
+# Soyut Depo sınıfının doğrudan örneklenmesini ve yardımcı doğrulamaları test eder
+def test_ek_depo_soyut_sinif_ve_yardimci_dogrulamalar():
+    try:
+        Depo()
+        assert False
+    except TypeError:
+        pass
+    assert Depo._metin_dogrula("  raf_a1  ", "Raf") == "raf_a1"
+    assert Depo._sayi_dogrula(0, "Miktar") == 0
+    try:
+        Depo._metin_dogrula("", "Raf")
+        assert False
+    except ValueError:
+        pass
+    try:
+        Depo._metin_dogrula("   ", "Raf")
+        assert False
+    except ValueError:
+        pass
+    try:
+        Depo._metin_dogrula(True, "Raf")
+        assert False
+    except ValueError:
+        pass
+    try:
+        Depo._sayi_dogrula(-5, "Miktar")
+        assert False
+    except ValueError:
+        pass
+    try:
+        Depo._sayi_dogrula(True, "Miktar")
+        assert False
+    except ValueError:
+        pass
+    try:
+        Depo._sayi_dogrula(2.5, "Miktar")
+        assert False
+    except ValueError:
+        pass
+
+
+# Boş DepoRepository üzerinde geçerli filtre çağrılarının boş liste döndürmesini doğrular
+def test_ek_repo_bos_liste_ve_gecerli_durum_filtreleri():
+    repo = DepoRepository()
+    assert repo.tumunu_listele() == []
+    assert repo.kategoriye_gore_filtrele("Elektronik") == []
+    assert repo.rafa_gore_filtrele("GENEL", "R1") == []
+    assert repo.bolume_gore_filtrele("GENEL") == []
+    assert repo.stok_durumuna_gore_filtrele("in_stock") == []
+    assert repo.stok_durumuna_gore_filtrele("low_stock") == []
+    assert repo.stok_durumuna_gore_filtrele("out_of_stock") == []
+
+
+# DepoRepository stok_var_mi metodunun negatif, ondalıklı ve boolean adetleri reddetmesini doğrular
+def test_ek_repo_stok_var_mi_negatif_ve_ondalik_reddi():
+    repo = DepoRepository()
+    try:
+        repo.stok_var_mi("SKU-1", -4)
+        assert False
+    except ValueError:
+        pass
+    try:
+        repo.stok_var_mi("SKU-1", 2.5)
+        assert False
+    except ValueError:
+        pass
+    try:
+        repo.stok_var_mi("SKU-1", False)
+        assert False
+    except ValueError:
+        pass
+
+
+# DepoServisi raf kapasitesi, boşluk hesabı ve hatalı parametre sınırlarını doğrular
+def test_ek_servis_kapasite_ve_raf_bosluk_sinirlari():
+    repo = DepoRepository()
+    try:
+        DepoServisi(repo, -15)
+        assert False
+    except ValueError:
+        pass
+    try:
+        DepoServisi(repo, 12.5)
+        assert False
+    except ValueError:
+        pass
+    servis = DepoServisi(repo, 80)
+    assert servis.raf_kapasitesi_getir("  genel  ") == 80
+    assert servis.raftaki_toplam_miktar("GENEL", "R1") == 0
+    assert servis.rafta_kalan_bosluk("GENEL", "R1") == 80
+    try:
+        servis.bolum_kapasitesi_tanimla("", 50)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.bolum_kapasitesi_tanimla(True, 50)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.bolum_kapasitesi_tanimla("GENEL", -20)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.raf_kapasitesi_getir("   ")
+        assert False
+    except ValueError:
+        pass
+
+
+# DepoServisi toplu sevkiyat kontrolünün çoklu sorunlu ürünleri raporlamasını doğrular
+def test_ek_servis_toplu_sevkiyat_coklu_sorunlu_urun():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    try:
+        servis.toplu_sevkiyat_kontrolu("SKU-1")
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.toplu_sevkiyat_kontrolu([("SKU-1", -3)])
+        assert False
+    except ValueError:
+        pass
+    rapor = servis.toplu_sevkiyat_kontrolu([("YOK-1", 2), ("YOK-2", 5)])
+    assert rapor["hazir_mi"] is False
+    assert rapor["uygun_sayisi"] == 0
+    assert len(rapor["sorunlu_urunler"]) == 2
+    assert rapor["sorunlu_urunler"][0]["sku"] == "YOK-1"
+    assert rapor["sorunlu_urunler"][1]["sku"] == "YOK-2"
+
+
+# DepoServisi işlem geçmişi limit ve tüm geçerli işlem tipi filtrelerini doğrular
+def test_ek_servis_islem_gecmisi_ve_tum_gecerli_tipler():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    try:
+        servis.islem_gecmisini_getir(-2)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.islem_gecmisini_getir(1.5)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.islem_tipine_gore_gecmis("")
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.islem_tipine_gore_gecmis(True)
+        assert False
+    except ValueError:
+        pass
+    for islem_tipi in ("yerlestirme", "stok_ekle", "stok_cikar", "transfer", "sayim_duzeltme"):
+        assert servis.islem_tipine_gore_gecmis(islem_tipi) == []
+
+
+# DepoServisi sözlükten toplu yükleme metodunun hatalı kayıt yapılarını reddetmesini doğrular
+def test_ek_servis_sozluk_yukleme_hatali_kayit_turleri():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    try:
+        servis.sozluklerden_toplu_yukle("gecersiz_liste")
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.sozluklerden_toplu_yukle(["sozluk_degil"])
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.sozluklerden_toplu_yukle([{"tip": ""}])
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.sozluklerden_toplu_yukle([{"tip": True}])
+        assert False
+    except ValueError:
+        pass
+
+
+# DepoServisi fiziksel sayım metodunun geçersiz SKU ve adet girdilerini reddetmesini doğrular
+def test_ek_servis_fiziksel_sayim_hatali_girdiler():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    try:
+        servis.fiziksel_sayim_yap("gecersiz_liste")
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.fiziksel_sayim_yap([("", 3)])
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.fiziksel_sayim_yap([(True, 3)])
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.fiziksel_sayim_yap([("SKU-1", 4.5)])
+        assert False
+    except ValueError:
+        pass
+    sonuc = servis.fiziksel_sayim_yap([("KAYIP-A", 0), ("KAYIP-B", 7)])
+    assert sonuc["tam_uyumlu_mu"] is False
+    assert sonuc["uyumlu_sayisi"] == 0
+    assert len(sonuc["fark_listesi"]) == 2
+
+
+# DepoServisi sayım düzeltme doğrulamalarını ve bölüm doluluk raporu anahtarlarını test eder
+def test_ek_servis_sayim_duzeltme_ve_doluluk_raporu_alanlari():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    try:
+        servis.sayim_farki_duzelt("YOK-ID", -1)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.sayim_farki_duzelt("YOK-ID", True)
+        assert False
+    except ValueError:
+        pass
+    try:
+        servis.sayim_farki_duzelt("YOK-ID", 2.5)
+        assert False
+    except ValueError:
+        pass
+    rapor = servis.bolum_doluluk_raporu("  soguk_1  ")
+    assert rapor["bolum"] == "SOGUK_1"
+    assert rapor["cesit_sayisi"] == 0
+    assert rapor["toplam_miktar"] == 0
+    assert rapor["aktif_raf_sayisi"] == 0
+    assert rapor["doluluk_orani"] == 0.0

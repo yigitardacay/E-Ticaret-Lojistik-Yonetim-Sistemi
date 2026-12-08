@@ -118,11 +118,42 @@ def sevkiyat_uygunluk_listesi_yazdir(servis):
         )
 
 
+# Sözlükten toplu yükleme, fiziksel sayım düzeltmesi ve alt sınıf kurallarını gösterir
+def fiziksel_sayim_ve_ozel_kurallar_senaryosu(repo, servis):
+    print("\n--- 6. SÖZLÜK YÜKLEME, FİZİKSEL SAYIM VE ÖZEL KURALLAR ---")
+    eklenen = servis.sozluklerden_toplu_yukle([
+        {
+            "tip": "standart",
+            "ad": "USB-C Kablo",
+            "urun_id": "URN-103",
+            "sku": "SKU-KBL-03",
+            "raf": "R1",
+            "bolum": "GENEL-A",
+            "kategori": "Elektronik",
+            "miktar": 30,
+            "kritik_esik": 10,
+        }
+    ])
+    print(f"Sözlükten Toplu Yüklenen Ürün Sayısı: {eklenen}")
+
+    sut = repo.id_ile_bul("URN-201")
+    avize = repo.id_ile_bul("URN-301")
+    kimyasal = repo.id_ile_bul("URN-401")
+    print(f"Süt 3.5°C Sıcaklık Uygunluğu: {sut.sicaklik_uygun_mu(3.5)}")
+    print(f"Kristal Avize Maksimum İstif: {avize.maksimum_istif_sayisi()} koli")
+    print(f"Kimyasal Güvenlik Talimatı: {kimyasal.guvenlik_talimati()}")
+
+    sayim = servis.fiziksel_sayim_yap([("SKU-KBL-03", 28), ("SKU-AVZ-01", 12)])
+    print(f"Fiziksel Sayım Tam Uyumlu mu?: {sayim['tam_uyumlu_mu']} (Fark Sayısı: {len(sayim['fark_listesi'])})")
+    fark = servis.sayim_farki_duzelt("URN-103", 28)
+    print(f"URN-103 Sayım Farkı Düzeltildi (Fark: {fark}) | Toplam Düzeltme Kaydı: {len(servis.islem_tipine_gore_gecmis('sayim_duzeltme'))}")
+
+
 # Temel iş kurallarını ve stok tutarlılığını assert kontrolleriyle doğrular
 def temel_dogrulama_kontrolleri(repo, servis):
-    print("\n--- 6. TEMEL DOĞRULAMA KONTROLLERİ ---")
-    assert len(repo) == 6
-    assert repo.toplam_stok_adedi() == 142
+    print("\n--- 7. TEMEL DOĞRULAMA KONTROLLERİ ---")
+    assert len(repo) == 7
+    assert repo.toplam_stok_adedi() == 170
 
     klavye = repo.id_ile_bul("URN-101")
     assert klavye.miktar == 49
@@ -130,7 +161,8 @@ def temel_dogrulama_kontrolleri(repo, servis):
     assert klavye.raf == "R3"
 
     assert len(servis.sevkiyat_engelli_urunler()) == 1
-    assert len(servis.sevkiyata_hazir_urunler()) == 5
+    assert len(servis.sevkiyata_hazir_urunler()) == 6
+    assert len(servis.islem_tipine_gore_gecmis("sayim_duzeltme")) == 1
 
     yetersiz_stok_hatasi = False
     try:
@@ -149,6 +181,7 @@ def demo_calistir():
     siparis_koprusu_ve_sevkiyat_testi(repo, servis)
     kategori_ve_tedarik_analizi(repo, servis)
     sevkiyat_uygunluk_listesi_yazdir(servis)
+    fiziksel_sayim_ve_ozel_kurallar_senaryosu(repo, servis)
     temel_dogrulama_kontrolleri(repo, servis)
 
 
