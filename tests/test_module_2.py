@@ -86,7 +86,7 @@ class SiparisOlusturmaTestleri(unittest.TestCase):
     def test_standart_siparis_olusturulur(self):
         siparis = standart_siparis_uret()
         self.assertEqual(siparis.siparis_no, "SIP-00001")
-        self.assertEqual(siparis.durum, "created")
+        self.assertEqual(siparis.durum, "olusturuldu")
         self.assertEqual(siparis.musteri_adi, "Ali Veli")
         self.assertEqual(len(siparis.urunler), 2)
         self.assertEqual(siparis.siparis_tarihi, date.today())
@@ -225,7 +225,7 @@ class DurumGecisiTestleri(unittest.TestCase):
         self.assertFalse(SiparisTaban.gecis_gecerli_mi("iptal_edildi", "onaylandı"))
     # Geçerli durum listesi sınıf metoduyla alınır
     def test_gecerli_durumlar_sinif_metoduyla_alinir(self):
-        self.assertEqual(StandartSiparis.gecerli_durumlari_getir(), ("olusturuldu", "onaylandı", "paketlendi", "iptal_edildi"))
+        self.assertEqual(StandartSiparis.gecerli_durumlari_getir(), ("olusturuldu", "onaylandı", "paketlendi", "iptal edildi"))
     # İptal edilmiş sipariş aktif sayılmaz
     def test_aktif_mi(self):
         siparis = standart_siparis_uret()
@@ -452,7 +452,7 @@ class JsonVeriDeposuTestleri(unittest.TestCase):
         siparis.onayla()
         veri_deposu.guncelle(siparis)
         yeniden_yuklenen = JsonSiparisVeriDeposu(self.path, SiparisServisi.sozlukten_siparis_uret)
-        self.assertEqual(yeniden_yuklenen.no_ile_bul("SIP-1").durum, "approved")
+        self.assertEqual(yeniden_yuklenen.no_ile_bul("SIP-1").durum, "onaylandı")
     # Silme dosyaya yansır
     def test_silme_dosyaya_yansir(self):
         veri_deposu = JsonSiparisVeriDeposu(self.path, SiparisServisi.sozlukten_siparis_uret)
@@ -613,7 +613,7 @@ class ServisTestleri(unittest.TestCase):
         siparis = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
         self.servis.siparisi_onayla(siparis.siparis_no)
         self.servis.siparisi_iptal_et(siparis.siparis_no)
-        self.assertEqual(siparis.durum, "iptal_edildi")
+        self.assertEqual(siparis.durum, "iptal edildi")
         self.assertEqual(self.stok.adet_getir("A1"), 10)
     # Henüz onaylanmamış siparişin iptali stoğa dokunmaz
     def test_onaysiz_siparis_iptali_stoga_dokunmaz(self):
@@ -665,7 +665,7 @@ class ServisTestleri(unittest.TestCase):
         siparis = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
         self.servis.siparisi_onayla(siparis.siparis_no)
         sayilar = self.servis.duruma_gore_say()
-        self.assertEqual(sayilar, {"olusturuldu": 0, "onaylandı": 1, "paketlendi": 0, "iptal_edildi": 0})
+        self.assertEqual(sayilar, {"olusturuldu": 0, "onaylandı": 1, "paketlendi": 0, "iptal edildi": 0})
     # Günlük rapor yalnızca o günün siparişlerini sayar
     def test_gunluk_rapor(self):
         self.servis.siparis_olustur("standart", "Ali", self.satirlar, siparis_tarihi="2026-11-20", kargo_ucreti=5)
