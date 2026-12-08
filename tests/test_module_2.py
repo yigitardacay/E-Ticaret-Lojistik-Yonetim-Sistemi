@@ -222,7 +222,7 @@ class DurumGecisiTestleri(unittest.TestCase):
     def test_gecis_kurali_statik_metotla_sorgulanir(self):
         self.assertTrue(SiparisTaban.gecis_gecerli_mi("olusturuldu", "onaylandı"))
         self.assertFalse(SiparisTaban.gecis_gecerli_mi("olusturuldu", "paketlendi"))
-        self.assertFalse(SiparisTaban.gecis_gecerli_mi("iptal_edildi", "onaylandı"))
+        self.assertFalse(SiparisTaban.gecis_gecerli_mi("iptal edildi", "onaylandı"))
     # Geçerli durum listesi sınıf metoduyla alınır
     def test_gecerli_durumlar_sinif_metoduyla_alinir(self):
         self.assertEqual(StandartSiparis.gecerli_durumlari_getir(), ("olusturuldu", "onaylandı", "paketlendi", "iptal edildi"))
