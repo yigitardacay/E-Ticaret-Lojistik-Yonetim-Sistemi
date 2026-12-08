@@ -196,12 +196,12 @@ class SiparisTaban(ABC):
                 self._urunler[sira] = birlesmis
                 return
         self._urunler.append(kalem)
-    # Yalnızca created durumundaki siparişe ürün ekler
+    # Yalnızca olusturuldu durumundaki siparişe ürün ekler
     def urun_ekle(self, kalem):
         if self._durum != "olusturuldu":
             raise ValueError("Yalnızca olusutruldu durumundaki siparişe ürün eklenebilir.")
         self._urunu_birlestir(kalem)
-    # Yalnızca created durumundaki siparişten ürün çıkarır
+    # Yalnızca olusturuldu durumundaki siparişten ürün çıkarır
     def urun_cikar(self, stok_kodu):
         if self._durum != "olusturuldu":
             raise ValueError("Yalnızca olusturuldu durumundaki siparişten ürün çıkarılabilir.")
@@ -265,7 +265,7 @@ class SiparisTaban(ABC):
                 **cls._ek_alanlari_sozlukten_oku(veri))
         except KeyError as hata:
             raise ValueError(f"Eksik alan: {hata}") from hata
-        kayitli_durum = veri.get("durum", "created")
+        kayitli_durum = veri.get("durum", "olusturuldu")
         if kayitli_durum not in cls.GECERLI_DURUMLAR:
             raise ValueError(f"Geçersiz durum: {kayitli_durum}")
         siparis._durum = kayitli_durum

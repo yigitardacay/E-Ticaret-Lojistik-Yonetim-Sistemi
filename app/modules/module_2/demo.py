@@ -4,37 +4,14 @@ from app.modules.module_2 import BellekStokArayuzu, JsonSiparisVeriDeposu, Sipar
 # Demo için dışarıdan verilen depo stoğu
 STOK_VERISI = {"TEL-001": 20, "KLV-002": 10, "MSE-003": 3, "KLN-004": 50}
 # Demo için dışarıdan verilen sipariş senaryoları
-SIPARIS_VERISI = [
-    {"tur": "standart",
-    "musteri": "Ali Veli",
-    "tarih": "2026-11-20",
-    "urunler": [
-            {"stok_kodu": "TEL-001", "ad": "Telefon Kılıfı", "birim_fiyat": 150, "adet": 2},
-            {"stok_kodu": "KLN-004", "ad": "Kalem", "birim_fiyat": 12.5, "adet": 10},],
-        "secenekler": {"teslimat_gunu": 4, "kargo_ucreti": 29.9},
-    },
-    {
-        "tur": "hizli",
-        "musteri": "Ayşe Yılmaz",
-        "tarih": "2026-11-20",
-        "urunler": [{"stok_kodu": "KLV-002", "ad": "Klavye", "birim_fiyat": 650, "adet": 1}],
-        "secenekler": {"hizli_teslimat_ucreti": 49.9, "kargo_ucreti": 29.9},
-    },
-    {
-        "tur": "kurumsal",
-        "musteri": "Mehmet Kaya",
-        "tarih": "2026-11-20",
-        "urunler": [{"stok_kodu": "KLV-002", "ad": "Klavye", "birim_fiyat": 650, "adet": 5}],
-        "secenekler": {"sirket_adi": "Hitit Teknoloji A.Ş.", "indirim_orani": 0.15, "kargo_ucreti": 0},
-    },
-    {
-        "tur": "standart",
-        "musteri": "ali veli",
-        "tarih": "2026-11-21",
-        "urunler": [{"stok_kodu": "MSE-003", "ad": "Mouse", "birim_fiyat": 220, "adet": 5}],
-        "secenekler": {},
-    },
-]
+SIPARIS_VERISI = [{"tur": "standart","musteri": "Ali Veli","tarih": "2026-11-20", "urunler": [{"stok_kodu": "TEL-001", "ad": "Telefon Kılıfı", "birim_fiyat": 150,
+                 "adet": 2},{"stok_kodu": "KLN-004", "ad": "Kalem", "birim_fiyat": 12.5, "adet": 10},],"secenekler": {"teslimat_gunu": 4, "kargo_ucreti": 29.9},},
+                 {"tur": "hizli","musteri": "Ayşe Yılmaz",
+                 "tarih": "2026-11-20","urunler": [{"stok_kodu": "KLV-002", "ad": "Klavye", "birim_fiyat": 650, "adet": 1}],"secenekler": {"hizli_teslimat_ucreti":
+                 49.9, "kargo_ucreti": 29.9},},{"tur": "kurumsal","musteri": "Mehmet Kaya","tarih": "2026-11-20","urunler": [{"stok_kodu": "KLV-002", "ad": "Klavye",
+                 "birim_fiyat": 650, "adet": 5}],"secenekler": {"sirket_adi": "Hitit Teknoloji A.Ş.", "indirim_orani": 0.15, "kargo_ucreti": 0},},
+                 { "tur": "standart","musteri": "ali veli","tarih": "2026-11-21","urunler": [{"stok_kodu": "MSE-003", "ad": "Mouse", "birim_fiyat": 220, "adet": 5}],
+                 "secenekler": {},},]
    # Bir bölüm başlığı yazdırır
 def baslik_yazdir(metin):
     print(f"\n--- {metin} ---")
@@ -52,13 +29,10 @@ def cok_bicimliligi_goster(siparisler):
         print(f"{siparis.siparis_no} {siparis.siparis_turu_getir():9} ek_tutar={siparis.ek_tutar_hesapla():8.2f} toplam={siparis.toplam_hesapla():9.2f} teslimat={siparis.tahmini_teslimat_gunu_getir()} gün")
 # Beklenen hataların program çökmeden yakalandığını gösterir
 def hata_yonetimini_goster(servis, siparisler):
-    denemeler = [
-        ("Yetersiz stok ile onay", lambda: servis.siparisi_onayla(siparisler[3].siparis_no)),
-        ("İptal edilmiş siparişi paketleme", lambda: servis.siparisi_paketle(siparisler[2].siparis_no)),
-        ("Olmayan sipariş", lambda: servis.siparis_getir("SIP-99999")),
-        ("Bilinmeyen tür", lambda: servis.siparis_olustur("uzay", "Ali", SIPARIS_VERISI[0]["urunler"])),
-        ("Negatif adet", lambda: servis.siparis_olustur("standart", "Ali", [{"stok_kodu": "X", "ad": "Y", "birim_fiyat": 5, "adet": -1}])),
-    ]
+    denemeler = [("Yetersiz stok ile onay", lambda: servis.siparisi_onayla(siparisler[3].siparis_no)),("İptal edilmiş siparişi paketleme", 
+                lambda: servis.siparisi_paketle(siparisler[2].siparis_no)),("Olmayan sipariş", lambda: servis.siparis_getir("SIP-99999")),
+                ("Bilinmeyen tür", lambda: servis.siparis_olustur("uzay", "Ali", SIPARIS_VERISI[0]["urunler"])),
+                ("Negatif adet", lambda: servis.siparis_olustur("standart", "Ali", [{"stok_kodu": "X", "ad": "Y", "birim_fiyat": 5, "adet": -1}])),]
     for baslik, islem in denemeler:
         try:
             islem()

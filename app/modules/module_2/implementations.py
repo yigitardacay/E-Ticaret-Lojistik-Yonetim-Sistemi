@@ -145,6 +145,25 @@ class BellekStokArayuzu(StokArayuzuTaban):
     def stok_artir(self, stok_kodu, adet):
         self._stok[stok_kodu] = self._stok.get(stok_kodu, 0) + adet
     # Sipariş iş kurallarını yürüten servis sınıfı
+# Depo servisinin ilgili fonksiyonlarını dışarıdan alır
+class FonksiyonStokArayuzu(StokArayuzuTaban):
+    # Depo fonksiyonlarını dışarıdan alır
+    def __init__(self, stok_kontrol_fonksiyonu, azaltma_fonksiyonu, artirma_fonksiyonu):
+        for fonksiyon in (stok_kontrol_fonksiyonu, azaltma_fonksiyonu, artirma_fonksiyonu):
+            if not callable(fonksiyon):
+                raise TypeError("Stok fonksiyonları çağrılabilir olmalıdır.")
+        self._stok_kontrol_fonksiyonu = stok_kontrol_fonksiyonu
+        self._azaltma_fonksiyonu = azaltma_fonksiyonu
+        self._artirma_fonksiyonu = artirma_fonksiyonu
+    # Depo fonksiyonuyla stok kontrolü yapar
+    def stok_var_mi(self, stok_kodu, adet):
+        return bool(self._stok_kontrol_fonksiyonu(stok_kodu, adet))
+    # Depo fonksiyonuyla stok düşer
+    def stok_azalt(self, stok_kodu, adet):
+        self._azaltma_fonksiyonu(stok_kodu, adet)
+    # Depo fonksiyonuyla stok artırır
+    def stok_artir(self, stok_kodu, adet):
+        self._artirma_fonksiyonu(stok_kodu, adet)
 class SiparisServisi:
     SIPARIS_TURLERI = {"standart": StandartSiparis, "hizli": HizliSiparis, "kurumsal": KurumsalSiparis}
     # Servisi veri deposu ve isteğe bağlı stok arayüzüyle kurar
@@ -306,6 +325,7 @@ class SiparisServisi:
             durum_sayilari[siparis.durum] += 1
             tur_sayilari[siparis.siparis_turu_getir()] = tur_sayilari.get(siparis.siparis_turu_getir(), 0) + 1
         ortalama = round(ciro / len(aktif), 2) if aktif else 0.0
-        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["iptal edildi"],"ciro": ciro,"average_order_amount": ortalama,
+        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["iptal edildi"],
+                "ciro": ciro,"average_order_amount": ortalama,
             "durum_sayilari": durum_sayilari,"tur_sayilari": tur_sayilari,}
 
