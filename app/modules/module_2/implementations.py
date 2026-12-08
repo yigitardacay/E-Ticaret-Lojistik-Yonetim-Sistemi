@@ -306,6 +306,7 @@ class SiparisServisi:
             durum_sayilari[siparis.durum] += 1
             tur_sayilari[siparis.siparis_turu_getir()] = tur_sayilari.get(siparis.siparis_turu_getir(), 0) + 1
         ortalama = round(ciro / len(aktif), 2) if aktif else 0.0
-        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["iptal edildi"],"ciro": ciro,"average_order_amount": ortalama,
+        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["iptal edildi"],
+                "ciro": ciro,"average_order_amount": ortalama,
             "durum_sayilari": durum_sayilari,"tur_sayilari": tur_sayilari,}
 
