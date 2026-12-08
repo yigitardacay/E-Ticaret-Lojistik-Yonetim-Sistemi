@@ -265,7 +265,7 @@ class SiparisTaban(ABC):
                 **cls._ek_alanlari_sozlukten_oku(veri))
         except KeyError as hata:
             raise ValueError(f"Eksik alan: {hata}") from hata
-        kayitli_durum = veri.get("durum", "created")
+        kayitli_durum = veri.get("durum", "olusturuldu")
         if kayitli_durum not in cls.GECERLI_DURUMLAR:
             raise ValueError(f"Geçersiz durum: {kayitli_durum}")
         siparis._durum = kayitli_durum
