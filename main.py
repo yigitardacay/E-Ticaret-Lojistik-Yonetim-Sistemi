@@ -12,14 +12,14 @@ from app.modules.module_2 import (
     SiparisServisi,
     SiparisVeriDeposu,
 )
-from app.modules.module_3 import (
-    KargoHatasi,
-    KargoRepository,
-    KargoServisi,
+from app.modules.module_3.exceptions import KargoHatasi
+from app.modules.module_3.implementations import (
     KirilganKargo,
     SogukZincirKargo,
     StandartKargo,
 )
+from app.modules.module_3.repository import KargoRepository
+from app.modules.module_3.service import KargoServisi
 from app.modules.module_4 import (
     HasarliUrunIadesi,
     IadeDeposu,
