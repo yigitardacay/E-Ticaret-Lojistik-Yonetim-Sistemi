@@ -196,7 +196,7 @@ class SiparisServisi:
             if isinstance(satir, SiparisKalemi):
                 urunler.append(satir)
             elif isinstance(satir, dict):
-                urunler.append(SiparisKalemi(**satir))
+                 urunler.append(SiparisKalemi.sozlukten_olustur(satir))
             else:
                 raise ValueError("Ürün satırı sözlük veya SiparisKalemi olmalıdır.")
         return urunler
@@ -249,7 +249,10 @@ class SiparisServisi:
         urunler = self.urunleri_olustur(urun_verileri)
         if siparis_no is None:
             siparis_no = self._benzersiz_no_uret()
-        siparis = siparis_sinifi(siparis_no=siparis_no, musteri_adi=musteri_adi, urunler=urunler, siparis_tarihi=siparis_tarihi, **secenekler)
+        try:
+          siparis = siparis_sinifi(siparis_no=siparis_no, musteri_adi=musteri_adi, urunler=urunler, siparis_tarihi=siparis_tarihi, **secenekler)
+         except TypeError as hata:
+            raise ValueError(f"Geçersiz sipariş seçenekleri: {hata}") from hata
         self._veri_deposu.ekle(siparis)
         return siparis
     # ID ile siparişi getirir, yoksa hata verir
