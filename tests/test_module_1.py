@@ -6,7 +6,7 @@ from app.modules.module_1.implementations import (
     TehlikeliMaddeUrunu,
 )
 from app.modules.module_1.repository import DepoRepository, DepoServisi
-
+from app.modules.module_1.exceptions import BolumUyumsuzluguHatasi, DepoHatasi, GecersizVeriHatasi, KapasiteAsimiHatasi, YetersizStokHatasi
 
 # Alt sınıfların kritik eşik ve sevkiyat uygunluk polimorfizmini doğrular
 def test_polimorfizm_ve_kritik_esik():
@@ -312,3 +312,35 @@ def test_ek_servis_sayim_duzeltme_ve_doluluk_raporu_alanlari():
     assert rapor["toplam_miktar"] == 0
     assert rapor["aktif_raf_sayisi"] == 0
     assert rapor["doluluk_orani"] == 0.0
+
+
+# Özel depo istisna hiyerarşisinin doğru türleri fırlattığını doğrular
+def test_ek_ozel_istisna_hiyerarsisi():
+    repo = DepoRepository()
+    servis = DepoServisi(repo, varsayilan_raf_kapasitesi=10)
+    soguk = SogukZincirUrunu("Süt", "U-90", "SKU-90", "R1", "GENEL-A", "Gıda", 5, "in_stock")
+    try:
+        servis.urunu_depoya_yerlestir(soguk)
+        assert False
+    except BolumUyumsuzluguHatasi as hata:
+        assert isinstance(hata, DepoHatasi)
+        assert isinstance(hata, ValueError)
+
+    standart = StandartUrun("Kalem", "U-91", "SKU-91", "R1", "GENEL-A", "Kırtasiye", 15, "in_stock")
+    try:
+        servis.urunu_depoya_yerlestir(standart)
+        assert False
+    except KapasiteAsimiHatasi as hata:
+        assert isinstance(hata, DepoHatasi)
+
+    try:
+        repo.stok_azalt("YOK-SKU", 1)
+        assert False
+    except YetersizStokHatasi as hata:
+        assert isinstance(hata, DepoHatasi)
+
+    try:
+        Depo._metin_dogrula("", "Ad")
+        assert False
+    except GecersizVeriHatasi as hata:
+        assert isinstance(hata, DepoHatasi)

@@ -1,22 +1,25 @@
-from abc import ABC,abstractmethod
+from abc import ABC, abstractmethod
+from .exceptions import GecersizVeriHatasi, YetersizStokHatasi
+
+
 # Tüm depo ürün türleri için ortak özellikleri ve kuralları tanımlayan soyut taban sınıf
 class Depo(ABC):
 
     # Metin alanlarının boş olmamasını ve temizlenmesini sağlayan yardımcı metot
     @staticmethod
     def _metin_dogrula(deger, alan_adi):
-        if isinstance(deger,bool) or not isinstance(deger,str) or not deger.strip():
-            raise ValueError(f"{alan_adi} geçerli bir metin olmalı ve boş bırakılamaz.")
+        if isinstance(deger, bool) or not isinstance(deger, str) or not deger.strip():
+            raise GecersizVeriHatasi(f"{alan_adi} geçerli bir metin olmalı ve boş bırakılamaz.")
         return deger.strip()
 
     # Sayısal değerlerin geçerliliğini ve alt sınırını kontrol eden yardımcı metot
     @staticmethod
-    def _sayi_dogrula(deger,alan_adi):
-        if isinstance(deger,bool) or not isinstance(deger,int) or deger < 0:
-            raise ValueError(f"{alan_adi} deger 0 veya pozitif bir doğal sayı olmalı.")
+    def _sayi_dogrula(deger, alan_adi):
+        if isinstance(deger, bool) or not isinstance(deger, int) or deger < 0:
+            raise GecersizVeriHatasi(f"{alan_adi} deger 0 veya pozitif bir doğal sayı olmalı.")
         return deger
 
-    # Depo ürün nesnesinin temel niteliklerini doğrulayarak başlatır    
+    # Depo ürün nesnesinin temel niteliklerini doğrulayarak başlatır
     def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu):
         self._ad = self._metin_dogrula(ad, "ad")
         self._urun_id = self._metin_dogrula(urun_id, "urun_id")
@@ -26,20 +29,20 @@ class Depo(ABC):
         self._kategori = self._metin_dogrula(kategori, "kategori")
         self._miktar = self._sayi_dogrula(miktar, "miktar")
         if stok_durumu not in ("in_stock", "low_stock", "out_of_stock"):
-            raise ValueError("stok_durumu gecersiz.")
+            raise GecersizVeriHatasi("stok_durumu gecersiz.")
         self._stok_durumu = stok_durumu
 
     # Mevcut stok miktarını döndürür
     @property
     def miktar(self):
         return self._miktar
-    
+
     # Stok miktarını doğrulayarak günceller ve stok durumunu yeniler
     @miktar.setter
-    def miktar(self,yeni):
+    def miktar(self, yeni):
         self._miktar = self._sayi_dogrula(yeni, "miktar")
         self.stok_durumu_guncelle()
-    
+
     # Ürünün benzersiz kimlik numarasını döndürür
     @property
     def urun_id(self):
@@ -72,8 +75,8 @@ class Depo(ABC):
 
     # Ürünün raf bilgisini doğrulayarak günceller
     @raf.setter
-    def raf(self,yeni):
-        self._raf = self._metin_dogrula(yeni,"raf")
+    def raf(self, yeni):
+        self._raf = self._metin_dogrula(yeni, "raf")
 
     # Ürünün bulunduğu depo bölümünü döndürür
     @property
@@ -82,8 +85,8 @@ class Depo(ABC):
 
     # Ürünün depo bölümünü doğrulayarak günceller
     @bolum.setter
-    def bolum(self,yeni):
-        self._bolum = self._metin_dogrula(yeni,"bolum")
+    def bolum(self, yeni):
+        self._bolum = self._metin_dogrula(yeni, "bolum")
 
     # Alt sınıflara özgü kritik stok eşiğini hesaplayan soyut metot
     @abstractmethod
@@ -110,26 +113,26 @@ class Depo(ABC):
             self._stok_durumu = "in_stock"
 
     # Depodaki mevcut ürün stoğuna belirtilen miktarda ekleme yapar
-    def stok_ekle(self,adet):
+    def stok_ekle(self, adet):
         self._sayi_dogrula(adet, "adet")
         if adet == 0:
-            raise ValueError("Adet değişmedi")
+            raise GecersizVeriHatasi("Adet değişmedi")
         self.miktar = self._miktar + adet
 
     # Depodaki mevcut ürün stoğundan belirtilen miktarda düşüm yapar
-    def stok_cikar(self,adet):
-        self._sayi_dogrula(adet,"adet")
+    def stok_cikar(self, adet):
+        self._sayi_dogrula(adet, "adet")
         if adet == 0:
-            raise ValueError("Adet değişmedi")
+            raise GecersizVeriHatasi("Adet değişmedi")
         elif adet > self._miktar:
-            raise ValueError("Çıkarmak istediğiniz adet stoktan fazla olamaz")
+            raise YetersizStokHatasi("Çıkarmak istediğiniz adet stoktan fazla olamaz")
         self.miktar = self._miktar - adet
 
     # Sözlük verisinden yeni bir depo ürün nesnesi oluşturur
     @classmethod
-    def sozlukten_olustur(cls,veri):
+    def sozlukten_olustur(cls, veri):
         if not isinstance(veri, dict):
-            raise ValueError("Veri bir sözlük (dict) olmalıdır.")
+            raise GecersizVeriHatasi("Veri bir sözlük (dict) olmalıdır.")
         return cls(
             ad=veri.get("ad"),
             urun_id=veri.get("urun_id"),
@@ -138,8 +141,8 @@ class Depo(ABC):
             bolum=veri.get("bolum"),
             kategori=veri.get("kategori"),
             miktar=veri.get("miktar", 0),
-            stok_durumu=veri.get("stok_durumu", "in_stock")
-            )
+            stok_durumu=veri.get("stok_durumu", "in_stock"),
+        )
 
     # Ürün bilgilerini okunabilir metin formatında döndürür
     def __str__(self):

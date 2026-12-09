@@ -1,10 +1,13 @@
 from .base import Depo
+from .exceptions import GecersizVeriHatasi
+
+
 # Standart depo ürünlerinin kritik eşik ve depolama kurallarını yöneten alt sınıf
 class StandartUrun(Depo):
     # Standart ürünü kritik eşik değeriyle başlatır
-    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu,kritik_esik=10):
+    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, kritik_esik=10):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
-        self._kritik_esik = self._sayi_dogrula(kritik_esik,"kritik_esik")
+        self._kritik_esik = self._sayi_dogrula(kritik_esik, "kritik_esik")
         self.stok_durumu_guncelle()
 
     # Ürünün kritik eşik değerini döndürür
@@ -14,10 +17,10 @@ class StandartUrun(Depo):
 
     # Ürünün kritik eşik değerini doğrulayarak günceller
     @kritik_esik.setter
-    def kritik_esik(self,yeni):
+    def kritik_esik(self, yeni):
         self._kritik_esik = self._sayi_dogrula(yeni, "kritik_esik")
         self.stok_durumu_guncelle()
-        
+
     # Ürünün kritik eşik değerini hesaplatır
     def kritik_esik_hesapla(self):
         return self.kritik_esik
@@ -29,8 +32,9 @@ class StandartUrun(Depo):
     # Standart ürünün stok yeterliliğine göre sevkiyat uygunluğunu kontrol eder
     def sevkiyat_uygun_mu(self, talep_adedi):
         if isinstance(talep_adedi, bool) or not isinstance(talep_adedi, int) or talep_adedi <= 0:
-            raise ValueError("Talep adedi pozitif tam sayı olmalı")
+            raise GecersizVeriHatasi("Talep adedi pozitif tam sayı olmalı")
         return self.miktar >= talep_adedi
+
 
 # Sıcaklık ve son kullanma tarihi hassasiyeti olan soğuk zincir ürünlerini yöneten alt sınıf
 class SogukZincirUrunu(Depo):
@@ -38,7 +42,7 @@ class SogukZincirUrunu(Depo):
     def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, hedef_sicaklik=4, son_kullanma_tarihi="2026-12-31"):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
         if isinstance(hedef_sicaklik, bool) or not isinstance(hedef_sicaklik, (int, float)) or not (-25 <= hedef_sicaklik <= 15):
-            raise ValueError("Hedef sıcaklık değeri -25 ile +15 derece arasında bir sayı olmalı.")
+            raise GecersizVeriHatasi("Hedef sıcaklık değeri -25 ile +15 derece arasında bir sayı olmalı.")
         self._hedef_sicaklik = hedef_sicaklik
         self._son_kullanma_tarihi = self._metin_dogrula(son_kullanma_tarihi, "son_kullanma_tarihi")
         self.stok_durumu_guncelle()
@@ -47,27 +51,27 @@ class SogukZincirUrunu(Depo):
     @property
     def hedef_sicaklik(self):
         return self._hedef_sicaklik
-    
+
     # Ürünün hedef sıcaklık değerini değiştirir ve yeni değeri kontrol eder
     @hedef_sicaklik.setter
     def hedef_sicaklik(self, yeni):
         if isinstance(yeni, bool) or not isinstance(yeni, (int, float)) or not (-25 <= yeni <= 15):
-            raise ValueError("Hedef sıcaklık değeri -25 ile +15 derece arasında bir sayı olmalı.")
+            raise GecersizVeriHatasi("Hedef sıcaklık değeri -25 ile +15 derece arasında bir sayı olmalı.")
         self._hedef_sicaklik = yeni
         self.stok_durumu_guncelle()
 
     # Ölçülen ortam sıcaklığının hedef sıcaklığa +/- 2 derece yakın olup olmadığını kontrol eder
     def sicaklik_uygun_mu(self, olculen_sicaklik):
-        if isinstance(olculen_sicaklik,bool) or not isinstance(olculen_sicaklik,(int,float)):
-            raise ValueError("Ölçülen sıcaklık değeri sayı yada metin olmalı")
-        if self._hedef_sicaklik - 2 <= olculen_sicaklik <= self._hedef_sicaklik + 2 :
+        if isinstance(olculen_sicaklik, bool) or not isinstance(olculen_sicaklik, (int, float)):
+            raise GecersizVeriHatasi("Ölçülen sıcaklık değeri sayısal olmalı")
+        if self._hedef_sicaklik - 2 <= olculen_sicaklik <= self._hedef_sicaklik + 2:
             return True
         return False
 
     # Soğuk zincir ürününün tek seferlik sevkiyat limiti ve stok yeterliliğini kontrol eder
-    def sevkiyat_uygun_mu(self,talep_adedi):
-        if isinstance(talep_adedi,bool) or not isinstance(talep_adedi,int) or talep_adedi <= 0 :
-            raise ValueError("Talep adedi pozitif olmalı")
+    def sevkiyat_uygun_mu(self, talep_adedi):
+        if isinstance(talep_adedi, bool) or not isinstance(talep_adedi, int) or talep_adedi <= 0:
+            raise GecersizVeriHatasi("Talep adedi pozitif olmalı")
         return talep_adedi <= 50 and self.miktar >= talep_adedi
 
     # Ürünün son kullanma tarihini döndürür
@@ -82,16 +86,17 @@ class SogukZincirUrunu(Depo):
     # Ürünün özel metodu (depolama özeti) değerini döndürür
     def depolama_ozeti(self):
         return f"Soğuk Zincir Ürünü: {self.ad} | Konum: {self.bolum}/{self.raf} | Sıcaklık: {self.hedef_sicaklik}°C | SKT: {self.son_kullanma_tarihi}"
-    
+
+
 # Kırılganlık seviyesine göre kritik eşik belirleyen hassas ürünleri yöneten alt sınıf
 class HassasUrun(Depo):
     # Hassas ürünü kırılganlık seviyesi değeriyle başlatır
-    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu,kirilganlik_seviyesi="orta"):
+    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, kirilganlik_seviyesi="orta"):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
         seviye = self._metin_dogrula(kirilganlik_seviyesi, "kirilganlik_seviyesi").lower()
         if seviye not in ("dusuk", "orta", "yuksek"):
-            raise ValueError("Değer (dusuk , orta veya yuksek) değerlerinden biri olmalı")
-        self._kirilganlik_seviyesi=seviye
+            raise GecersizVeriHatasi("Değer (dusuk , orta veya yuksek) değerlerinden biri olmalı")
+        self._kirilganlik_seviyesi = seviye
         self.stok_durumu_guncelle()
 
     # Kırılganlık seviyesi değerini döndürür
@@ -101,11 +106,11 @@ class HassasUrun(Depo):
 
     # Kırılganlık seviyesini değiştirmeye ve yeni değeri kontorl etmeye yarar
     @kirilganlik_seviyesi.setter
-    def kirilganlik_seviyesi(self,seviye):
+    def kirilganlik_seviyesi(self, seviye):
         seviye = self._metin_dogrula(seviye, "kirilganlik_seviyesi").lower()
         if seviye not in ("dusuk", "orta", "yuksek"):
-            raise ValueError("Kırılganlık seviyesi dusuk,orta ve ya yuksek değerlerinden biri olmalı")
-        self._kirilganlik_seviyesi=seviye
+            raise GecersizVeriHatasi("Kırılganlık seviyesi dusuk,orta ve ya yuksek değerlerinden biri olmalı")
+        self._kirilganlik_seviyesi = seviye
         self.stok_durumu_guncelle()
 
     # Kritik eşik değerini döndürür
@@ -119,18 +124,19 @@ class HassasUrun(Depo):
 
     # Kırılganlık seviyesine göre üst üste istiflenebilecek maksimum koli sayısını döndürür
     def maksimum_istif_sayisi(self):
-        istif={"yuksek":2 , "orta":4 , "dusuk":6 }
+        istif = {"yuksek": 2, "orta": 4, "dusuk": 6}
         return istif[self._kirilganlik_seviyesi]
 
     # Kırılganlık seviyesine göre sevkiyat adet sınırını ve stok yeterliliğini kontrol eder
-    def sevkiyat_uygun_mu(self,talep_adedi):
-        if isinstance(talep_adedi,bool) or not isinstance(talep_adedi,int) or talep_adedi <= 0 :
-            raise ValueError("Talep adedi pozitif olmalı")
+    def sevkiyat_uygun_mu(self, talep_adedi):
+        if isinstance(talep_adedi, bool) or not isinstance(talep_adedi, int) or talep_adedi <= 0:
+            raise GecersizVeriHatasi("Talep adedi pozitif olmalı")
         if self._kirilganlik_seviyesi == "yuksek":
             sinir = 10
         else:
             sinir = 25
         return talep_adedi <= sinir and self.miktar >= talep_adedi
+
 
 # Yanıcı, aşındırıcı veya zehirli maddelerin güvenlik ve sevkiyat kurallarını yöneten alt sınıf
 class TehlikeliMaddeUrunu(Depo):
@@ -139,9 +145,9 @@ class TehlikeliMaddeUrunu(Depo):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
         sinif = self._metin_dogrula(tehlike_sinifi, "tehlike_sinifi").lower()
         if sinif not in ("yanici", "asindirici", "zehirli"):
-            raise ValueError("Tehlike sınıfı yanici, asindirici veya zehirli olmalı")
+            raise GecersizVeriHatasi("Tehlike sınıfı yanici, asindirici veya zehirli olmalı")
         if not isinstance(havalandirma_gerekli, bool):
-            raise ValueError("Havalandırma gerekliliği True veya False olmalı")
+            raise GecersizVeriHatasi("Havalandırma gerekliliği True veya False olmalı")
         self._tehlike_sinifi = sinif
         self._havalandirma_gerekli = havalandirma_gerekli
         self.stok_durumu_guncelle()
@@ -153,10 +159,10 @@ class TehlikeliMaddeUrunu(Depo):
 
     # Ürünün tehlike sınıfını doğrulayarak günceller ve kritik eşiği yeniler
     @tehlike_sinifi.setter
-    def tehlike_sinifi(self,yeni):
+    def tehlike_sinifi(self, yeni):
         sinif = self._metin_dogrula(yeni, "tehlike_sinifi").lower()
         if sinif not in ("yanici", "asindirici", "zehirli"):
-            raise ValueError("Tehlike sınıfı yanici, asindirici veya zehirli olmalı")
+            raise GecersizVeriHatasi("Tehlike sınıfı yanici, asindirici veya zehirli olmalı")
         self._tehlike_sinifi = sinif
         self.stok_durumu_guncelle()
 
@@ -167,9 +173,9 @@ class TehlikeliMaddeUrunu(Depo):
 
     # Havalandırma gerekliliği bilgisini doğrulayarak günceller
     @havalandirma_gerekli.setter
-    def havalandirma_gerekli(self,yeni):
+    def havalandirma_gerekli(self, yeni):
         if not isinstance(yeni, bool):
-            raise ValueError("Havalandırma gerekliliği True veya False olmalı")
+            raise GecersizVeriHatasi("Havalandırma gerekliliği True veya False olmalı")
         self._havalandirma_gerekli = yeni
 
     # Tehlike sınıfına göre güvenlik kritik stok eşiğini hesaplar
@@ -180,7 +186,7 @@ class TehlikeliMaddeUrunu(Depo):
     # Tehlikeli madde ürününün güvenlik ve depolama özetini döndürür
     def depolama_ozeti(self):
         if self._havalandirma_gerekli:
-            havalandirma = "Gerekli" 
+            havalandirma = "Gerekli"
         else:
             havalandirma = "Standart"
         return f"Tehlikeli Madde: {self.ad} | Konum: {self.bolum}/{self.raf} | Sınıf: {self._tehlike_sinifi} | Havalandırma: {havalandirma}"
@@ -188,7 +194,7 @@ class TehlikeliMaddeUrunu(Depo):
     # Tehlikeli maddenin güvenlik şartı, tek seferlik sevkiyat limiti ve stoğunu kontrol eder
     def sevkiyat_uygun_mu(self, talep_adedi):
         if isinstance(talep_adedi, bool) or not isinstance(talep_adedi, int) or talep_adedi <= 0:
-            raise ValueError("Talep adedi pozitif olmalı")
+            raise GecersizVeriHatasi("Talep adedi pozitif olmalı")
         if self._tehlike_sinifi == "zehirli" and not self._havalandirma_gerekli:
             return False
         return talep_adedi <= 15 and self.miktar >= talep_adedi
@@ -198,6 +204,6 @@ class TehlikeliMaddeUrunu(Depo):
         talimatlar = {
             "yanici": "Kıvılcım ve ısı kaynaklarından uzak tutunuz",
             "asindirici": "Aside dayanıklı kapalı kapta ve alt rafta saklayınız",
-            "zehirli": "Sızdırmaz ambalaj ve aktif havalandırma ile depolayınız"
+            "zehirli": "Sızdırmaz ambalaj ve aktif havalandırma ile depolayınız",
         }
         return talimatlar[self._tehlike_sinifi]
