@@ -79,7 +79,10 @@ class JsonSiparisVeriDeposu(SiparisVeriDeposu):
         if not os.path.exists(self._dosya_yolu):
             return
         with open(self._dosya_yolu, "r", encoding="utf-8") as dosya:
-            satirlar = json.load(dosya)
+            try:
+                satirlar = json.load(dosya)
+            except json.JSONDecodeError as hata:
+                raise ValueError(f"JSON dosyası bozuk: {hata}") from hata
         if not isinstance(satirlar, list):
             raise ValueError("JSON dosyasının kökü liste olmalıdır.")
         for satir in satirlar:
@@ -87,9 +90,10 @@ class JsonSiparisVeriDeposu(SiparisVeriDeposu):
             self._siparisler[siparis.siparis_no] = siparis
     # Bellekteki kayıtları dosyaya yazar
     def kaydet(self):
-        satirlar = [siparis.sozluge_cevir() for siparis in self._siparisler.values()]
-        with open(self._dosya_yolu, "w", encoding="utf-8") as dosya:
+         gecici_yol = self._dosya_yolu + ".tmp"
+        with open(gecici_yol, "w", encoding="utf-8") as dosya:
             json.dump(satirlar, dosya, ensure_ascii=False, indent=2)
+        os.replace(gecici_yol, self._dosya_yolu)
     # Sipariş ekler ve dosyayı günceller
     def ekle(self, siparis):
         super().ekle(siparis)
