@@ -156,6 +156,8 @@ class SiparisTaban(ABC):
     @kargo_ucreti.setter
     def kargo_ucreti(self, deger):
         self._kargo_ucreti = self.tutar_dogrula(deger, "Kargo ücreti")
+        "kargo_ucreti": self._kargo_ucreti,
+        "gecmis": [[durum, zaman.isoformat()] for durum, zaman in self._gecmis],}
     # Ara toplam, kargo ve türe özgü ek tutarı toplar
     def toplam_hesapla(self):
         return round(self.ara_toplam + self.kargo_ucreti_hesapla() + self.ek_tutar_hesapla(), 2)
@@ -225,20 +227,12 @@ class SiparisTaban(ABC):
         return self._durum != "iptal edildi"
     # Siparişi tek satırlık özet metne çevirir
     def ozet_yaz(self):
-        return (
-            f"[{self.siparis_turu_getir()}] {self._siparis_no} - {self._musteri_adi} | "
-            f"{len(self._urunler)} kalem | toplam: {self.toplam_hesapla():.2f} TL | "
+        return (f"[{self.siparis_turu_getir()}] {self._siparis_no} - {self._musteri_adi} | " f"{len(self._urunler)} kalem | toplam: {self.toplam_hesapla():.2f} TL | "
             f"{self.teslimat_aciklamasi_getir()} | durum: {self._durum}")
     # Siparişi sözlüğe çevirir
     def sozluge_cevir(self):
-        veri = {
-            "siparis_turu": self.siparis_turu_getir(),
-            "siparis_no": self._siparis_no,
-            "musteri_adi": self._musteri_adi,
-            "urunler": [kalem.sozluge_cevir() for kalem in self._urunler],
-            "siparis_tarihi": self._siparis_tarihi.isoformat(),
-            "durum": self._durum,
-            "kargo_ucreti": self._kargo_ucreti,}
+        veri = {"siparis_turu": self.siparis_turu_getir(),"siparis_no": self._siparis_no,"musteri_adi": self._musteri_adi,"urunler": [kalem.sozluge_cevir() 
+            for kalem in self._urunler],"siparis_tarihi": self._siparis_tarihi.isoformat(),"durum": self._durum,"kargo_ucreti": self._kargo_ucreti,}
         veri = {**veri, **self._ek_alanlar()}
         return veri
     # Geçerli durum adlarını verir
@@ -256,11 +250,7 @@ class SiparisTaban(ABC):
             raise ValueError("Sipariş verisi sözlük olmalıdır.")
         try:
             urunler = [SiparisKalemi.sozlukten_olustur(satir) for satir in veri["urunler"]]
-            siparis = cls(
-                siparis_no=veri["siparis_no"],
-                musteri_adi=veri["musteri_adi"],
-                urunler=urunler,
-                siparis_tarihi=veri.get("siparis_tarihi"),
+            siparis = cls(siparis_no=veri["siparis_no"],musteri_adi=veri["musteri_adi"],urunler=urunler,siparis_tarihi=veri.get("siparis_tarihi"),
                 kargo_ucreti=veri.get("kargo_ucreti", 0.0),
                 **cls._ek_alanlari_sozlukten_oku(veri))
         except KeyError as hata:
@@ -269,6 +259,7 @@ class SiparisTaban(ABC):
         if kayitli_durum not in cls.GECERLI_DURUMLAR:
             raise ValueError(f"Geçersiz durum: {kayitli_durum}")
         siparis._durum = kayitli_durum
+        siparis._gecmis = cls._gecmisi_sozlukten_oku(veri.get("gecmis"), kayitli_durum)
         return siparis
     # Sayısal değerin geçerli olduğunu denetler
     @staticmethod
@@ -278,6 +269,15 @@ class SiparisTaban(ABC):
         if deger < 0 or (deger == 0 and not sifira_izin_ver):
             raise ValueError(f"{alan_adi} geçersiz: {deger}")
         return float(deger)
+    # Kayıtlı durum geçmişini okur, yoksa tek kayıtlık geçmiş kurar
+    @staticmethod
+    def _gecmisi_sozlukten_oku(kayitlar, durum):
+        if not kayitlar:
+            return [(durum, datetime.now())]
+        try:
+            return [(kayit_durumu, datetime.fromisoformat(zaman)) for kayit_durumu, zaman in kayitlar]
+        except (TypeError, ValueError) as hata:
+            raise ValueError(f"Geçersiz durum geçmişi: {hata}") from hata
     # Durum geçişinin kurallara uyup uymadığını söyler
     @staticmethod
     def gecis_gecerli_mi(mevcut_durum, yeni_durum):
