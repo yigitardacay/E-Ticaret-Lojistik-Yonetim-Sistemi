@@ -344,3 +344,49 @@ def test_ek_ozel_istisna_hiyerarsisi():
         assert False
     except GecersizVeriHatasi as hata:
         assert isinstance(hata, DepoHatasi)
+
+
+def test_sifir_ve_negatif_bolum_kapasitesi_reddedilir():
+    repo = DepoRepository()
+    servis = DepoServisi(repo, varsayilan_raf_kapasitesi=20)
+
+    try:
+        servis.bolum_kapasitesi_tanimla("GENEL-A", 0)
+        assert False
+    except GecersizVeriHatasi:
+        pass
+
+
+def test_ayni_rafa_transfer_kapasiteyi_yeniden_asmaz():
+    repo = DepoRepository()
+    servis = DepoServisi(repo, varsayilan_raf_kapasitesi=30)
+    urun = StandartUrun("Kalem", "U-92", "SKU-92", "R1", "GENEL-A", "Kırtasiye", 30, "in_stock")
+    servis.urunu_depoya_yerlestir(urun)
+
+    servis.raf_transferi_yap("U-92", "  genel-a  ", "  r1  ")
+    assert urun.bolum == "GENEL-A"
+    assert urun.raf == "R1"
+
+
+def test_soguk_urun_sozluk_yuklemede_skt_korunur():
+    repo = DepoRepository()
+    servis = DepoServisi(repo, varsayilan_raf_kapasitesi=50)
+    eklenen = servis.sozluklerden_toplu_yukle([
+        {
+            "tip": "soguk",
+            "ad": "Yoğurt",
+            "urun_id": "U-93",
+            "sku": "SKU-93",
+            "raf": "R1",
+            "bolum": "SOGUK-A",
+            "kategori": "Gıda",
+            "miktar": 10,
+            "hedef_sicaklik": 5,
+            "son_kullanma_tarihi": "2027-01-15",
+        }
+    ])
+
+    urun = repo.id_ile_bul("U-93")
+    assert eklenen == 1
+    assert urun.hedef_sicaklik == 5
+    assert urun.son_kullanma_tarihi == "2027-01-15"

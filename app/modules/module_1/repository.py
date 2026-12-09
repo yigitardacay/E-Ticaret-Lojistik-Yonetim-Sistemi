@@ -227,6 +227,8 @@ class DepoServisi:
         if isinstance(kapasite, bool) or not isinstance(kapasite, int):
             raise GecersizVeriHatasi("Kapasite tam sayı olmalıdır.")
         Depo._sayi_dogrula(kapasite, "Kapasite")
+        if kapasite <= 0:
+            raise GecersizVeriHatasi("Kapasite pozitif tam sayı olmalıdır.")
         self._bolum_kapasiteleri[temiz_bolum] = kapasite
 
     # İlgili bölüm için tanımlı raf kapasitesini, yoksa varsayılan kapasiteyi döndürür
@@ -300,12 +302,13 @@ class DepoServisi:
         urun = self._depo_repo.id_ile_bul(urun_id)
         if urun is None:
             raise YetersizStokHatasi(f"'{urun_id}' ID'li ürün bulunamadı.")
-        temiz_bolum = Depo._metin_dogrula(yeni_bolum, "Yeni bölüm")
-        temiz_raf = Depo._metin_dogrula(yeni_raf, "Yeni raf")
+        temiz_bolum = Depo._metin_dogrula(yeni_bolum, "Yeni bölüm").upper()
+        temiz_raf = Depo._metin_dogrula(yeni_raf, "Yeni raf").upper()
 
         self._bolum_uygunlugunu_dogrula(urun, temiz_bolum)
 
-        if urun.miktar > self.rafta_kalan_bosluk(temiz_bolum, temiz_raf):
+        ayni_raf = urun.bolum.upper() == temiz_bolum and urun.raf.upper() == temiz_raf
+        if not ayni_raf and urun.miktar > self.rafta_kalan_bosluk(temiz_bolum, temiz_raf):
             raise KapasiteAsimiHatasi("Hedef raf kapasitesi yetersiz.")
 
         eski_konum = f"{urun.bolum}-{urun.raf}"
@@ -416,8 +419,11 @@ class DepoServisi:
             urun = sinif_haritasi[tip].sozlukten_olustur(kayit)
             if tip == "standart" and "kritik_esik" in kayit:
                 urun.kritik_esik = kayit["kritik_esik"]
-            elif tip == "soguk" and "hedef_sicaklik" in kayit:
-                urun.hedef_sicaklik = kayit["hedef_sicaklik"]
+            elif tip == "soguk":
+                if "hedef_sicaklik" in kayit:
+                    urun.hedef_sicaklik = kayit["hedef_sicaklik"]
+                if "son_kullanma_tarihi" in kayit:
+                    urun.son_kullanma_tarihi = kayit["son_kullanma_tarihi"]
             elif tip == "hassas" and "kirilganlik_seviyesi" in kayit:
                 urun.kirilganlik_seviyesi = kayit["kirilganlik_seviyesi"]
             elif tip == "tehlikeli":

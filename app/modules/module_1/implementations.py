@@ -79,6 +79,11 @@ class SogukZincirUrunu(Depo):
     def son_kullanma_tarihi(self):
         return self._son_kullanma_tarihi
 
+    # Ürünün son kullanma tarihini doğrulayarak günceller
+    @son_kullanma_tarihi.setter
+    def son_kullanma_tarihi(self, yeni):
+        self._son_kullanma_tarihi = self._metin_dogrula(yeni, "son_kullanma_tarihi")
+
     # Ürünün özel kritik eşik hesapla metodunu döndürür
     def kritik_esik_hesapla(self):
         return 25 if self._hedef_sicaklik < 0 else 15
