@@ -751,5 +751,5 @@ class StokArayuzuTestleri(unittest.TestCase):
         with self.assertRaises(ValueError):
             SiparisTaban.siparis_no_uret(0)
 if __name__ == "__main__":
-    unittest.ana_akis()
+    unittest.main()
 
