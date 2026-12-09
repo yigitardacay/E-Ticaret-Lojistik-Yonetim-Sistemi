@@ -257,7 +257,7 @@ class SiparisServisi:
         return siparis
     # ID ile siparişi getirir, yoksa hata verir
     def siparis_getir(self, siparis_no):
-        siparis = self._veri_deposu.no_ile_bul(siparis_no)
+        siparis = self._veri_deposu.no_ile_bul(str(siparis_no).strip())
         if siparis is None:
             raise KeyError(f"Sipariş bulunamadı: {siparis_no}")
         return siparis
