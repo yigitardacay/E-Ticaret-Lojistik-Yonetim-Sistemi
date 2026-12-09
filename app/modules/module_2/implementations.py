@@ -144,7 +144,6 @@ class BellekStokArayuzu(StokArayuzuTaban):
     # Stoğa geri ekler
     def stok_artir(self, stok_kodu, adet):
         self._stok[stok_kodu] = self._stok.get(stok_kodu, 0) + adet
-    # Sipariş iş kurallarını yürüten servis sınıfı
 # Depo servisinin ilgili fonksiyonlarını dışarıdan alır
 class FonksiyonStokArayuzu(StokArayuzuTaban):
     # Depo fonksiyonlarını dışarıdan alır
@@ -164,6 +163,7 @@ class FonksiyonStokArayuzu(StokArayuzuTaban):
     # Depo fonksiyonuyla stok artırır
     def stok_artir(self, stok_kodu, adet):
         self._artirma_fonksiyonu(stok_kodu, adet)
+ # Sipariş iş kurallarını yürüten servis sınıfı
 class SiparisServisi:
     SIPARIS_TURLERI = {"standart": StandartSiparis, "hizli": HizliSiparis, "kurumsal": KurumsalSiparis}
     # Servisi veri deposu ve isteğe bağlı stok arayüzüyle kurar
