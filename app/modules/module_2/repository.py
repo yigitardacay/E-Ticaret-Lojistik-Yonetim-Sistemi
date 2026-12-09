@@ -48,7 +48,10 @@ class SiparisVeriDeposu:
     # İsimleri karşılaştırmak için boşlukları ve harf boyutunu eşitler
     @staticmethod
     def isim_normallestir(ad):
-        return " ".join(str(ad).split()).lower()
+        metin = " ".join(str(ad).split())
+        for harf in ("İ", "I", "ı"):
+            metin = metin.replace(harf, "i")
+        return metin.lower()
     # Hazır sipariş listesinden veri deposu kurar
     @classmethod
     def siparislerden_olustur(cls, siparisler):
