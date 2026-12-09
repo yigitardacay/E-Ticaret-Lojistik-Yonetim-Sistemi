@@ -2,6 +2,7 @@ from app.modules.module_4.base import TemelIadeTalebi
 from app.modules.module_4.exceptions import (GecersizIadeVerisiHatasi, IadeBulunamadiHatasi, MukerrerIadeHatasi)
 from datetime import datetime
 
+# İade taleplerini bellekte yöneten ve filtreleyen depo sınıfı.
 class IadeDeposu:
     
     # IadeDeposu'nu başlatır.
@@ -9,6 +10,7 @@ class IadeDeposu:
         self._iadeler = {}
         self._islem_gecmisi = []
     
+    # Depo üzerinde yapılan işlemi tarih bilgisiyle geçmişe kaydeder.
     def _gecmis_kaydi_ekle(self, islem_turu, iade_id, aciklama):
         kayit = {"tarih": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "islem": islem_turu, "iade_id": iade_id, "aciklama": aciklama}
         self._islem_gecmisi.append(kayit)
@@ -75,7 +77,7 @@ class IadeDeposu:
                 eslesenler.append(iade)
         return eslesenler
     
-    # Tutara göre filtereler, kontrollerini yapıp döndürür.
+    # Tutara göre filtreler, kontrollerini yapıp döndürür.
     def tutara_gore_filtrele(self, tutar):
         if isinstance(tutar, bool) or not isinstance(tutar, (int, float)) or tutar <=0:
             raise GecersizIadeVerisiHatasi("Tutar 0'dan büyük bir sayı olmalıdır.", alan="tutar")
@@ -85,7 +87,7 @@ class IadeDeposu:
                 eslesenler.append(iade)
         return eslesenler
     
-    # Detaylı filtrelendirme yapar, kontrollerini yapıp döndürür.
+    # Detaylı filtreleme yapar, kontrollerini yapıp döndürür.
     def gelismis_filtrele(self, musteri_id=None, durum=None, iade_turu=None, tutar=None):
         if tutar is not None and (isinstance(tutar, bool) or not isinstance(tutar, (int,float)) or tutar <= 0):
             raise GecersizIadeVerisiHatasi("Tutar 0'dan büyük bir sayı olmalıdır.", alan="tutar")
@@ -143,7 +145,7 @@ class IadeDeposu:
             liste.append(iade.sozluge_cevir())
         return liste
     
-    # İade kaydı siler ve geçmiş kaydına ekler.
+    # Tüm iade kayıtlarını temizler ve işlem geçmişine kaydeder.
     def temizle(self):
         silinen_adet = len(self._iadeler)
         self._iadeler.clear()

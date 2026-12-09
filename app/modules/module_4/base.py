@@ -84,14 +84,7 @@ class TemelIadeTalebi(ABC):
             raise GecersizIadeVerisiHatasi(f"Geçersiz durum: {yeni_durum}. Geçerli durumlar: {self.GECERLI_DURUMLAR}",alan="durum")
         onceki = self._durum
         self._durum = yeni_durum
-        self._durum_gecmisi.append(
-            {
-                "onceki_durum": onceki,
-                "yeni_durum": yeni_durum,
-                "tarih": datetime.now().isoformat(),
-                "aciklama": aciklama,
-            }
-        )
+        self._durum_gecmisi.append({"onceki_durum": onceki, "yeni_durum": yeni_durum, "tarih": datetime.now().isoformat(), "aciklama": aciklama,})
 
     # İade sebebini döndürür.
     @property

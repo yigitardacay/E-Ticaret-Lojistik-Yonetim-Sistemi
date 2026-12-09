@@ -1,6 +1,6 @@
 from app.modules.module_4.base import TemelIadeTalebi
 from app.modules.module_4.repository import IadeDeposu
-from app.modules.module_4.exceptions import (GecersizIadeVerisiHatasi, IadeBulunamadiHatasi, MukerrerIadeHatasi, IadeUygunlukHatasi)
+from app.modules.module_4.exceptions import (GecersizIadeVerisiHatasi, IadeBulunamadiHatasi, MukerrerIadeHatasi, IadeUygunlukHatasi, IadeSuresiAsimiHatasi)
 
 # İade süreçlerini denetler ve raporlar.
 class IadeServisi:
@@ -24,7 +24,7 @@ class IadeServisi:
             raise GecersizIadeVerisiHatasi("Sadece TemelIadeTalebi nesneleri ile talep oluşturulabilir.", alan="iade")
 
         if not TemelIadeTalebi.iade_suresi_icinde_mi(iade.teslimattan_gecen_gun):
-            raise IadeUygunlukHatasi(f"{TemelIadeTalebi.MAKSIMUM_IADE_GUNU} günlük iade süresi dolduğu için talep oluşturulamaz.")
+            raise IadeSuresiAsimiHatasi(iade.teslimattan_gecen_gun, TemelIadeTalebi.MAKSIMUM_IADE_GUNU)
 
         onceki_talepler = self._depo.siparise_gore_filtrele(iade.siparis_id)
         for talep in onceki_talepler:

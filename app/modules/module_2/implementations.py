@@ -144,7 +144,6 @@ class BellekStokArayuzu(StokArayuzuTaban):
     # Stoğa geri ekler
     def stok_artir(self, stok_kodu, adet):
         self._stok[stok_kodu] = self._stok.get(stok_kodu, 0) + adet
-    # Sipariş iş kurallarını yürüten servis sınıfı
 # Depo servisinin ilgili fonksiyonlarını dışarıdan alır
 class FonksiyonStokArayuzu(StokArayuzuTaban):
     # Depo fonksiyonlarını dışarıdan alır
@@ -164,6 +163,7 @@ class FonksiyonStokArayuzu(StokArayuzuTaban):
     # Depo fonksiyonuyla stok artırır
     def stok_artir(self, stok_kodu, adet):
         self._artirma_fonksiyonu(stok_kodu, adet)
+ # Sipariş iş kurallarını yürüten servis sınıfı
 class SiparisServisi:
     SIPARIS_TURLERI = {"standart": StandartSiparis, "hizli": HizliSiparis, "kurumsal": KurumsalSiparis}
     # Servisi veri deposu ve isteğe bağlı stok arayüzüyle kurar
@@ -196,7 +196,7 @@ class SiparisServisi:
             if isinstance(satir, SiparisKalemi):
                 urunler.append(satir)
             elif isinstance(satir, dict):
-                urunler.append(SiparisKalemi(**satir))
+                 urunler.append(SiparisKalemi.sozlukten_olustur(satir))
             else:
                 raise ValueError("Ürün satırı sözlük veya SiparisKalemi olmalıdır.")
         return urunler
@@ -249,12 +249,15 @@ class SiparisServisi:
         urunler = self.urunleri_olustur(urun_verileri)
         if siparis_no is None:
             siparis_no = self._benzersiz_no_uret()
-        siparis = siparis_sinifi(siparis_no=siparis_no, musteri_adi=musteri_adi, urunler=urunler, siparis_tarihi=siparis_tarihi, **secenekler)
+        try:
+          siparis = siparis_sinifi(siparis_no=siparis_no, musteri_adi=musteri_adi, urunler=urunler, siparis_tarihi=siparis_tarihi, **secenekler)
+         except TypeError as hata:
+            raise ValueError(f"Geçersiz sipariş seçenekleri: {hata}") from hata
         self._veri_deposu.ekle(siparis)
         return siparis
     # ID ile siparişi getirir, yoksa hata verir
     def siparis_getir(self, siparis_no):
-        siparis = self._veri_deposu.no_ile_bul(siparis_no)
+        siparis = self._veri_deposu.no_ile_bul(str(siparis_no).strip())
         if siparis is None:
             raise KeyError(f"Sipariş bulunamadı: {siparis_no}")
         return siparis
