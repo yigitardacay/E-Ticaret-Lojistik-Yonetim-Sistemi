@@ -526,15 +526,15 @@ class ServisTestleri(unittest.TestCase):
         self.assertIsInstance(siparis, HizliSiparis)
     # Kurumsal siparişte şirket adı eksikse hata verir
     def test_kurumsal_siparis_sirket_adi_ister(self):
-        with self.assertRaises(TypeError):
+        with self.assertRaises(ValueError):
             self.servis.siparis_olustur("kurumsal", "Ali", self.satirlar)
     # Bilinmeyen seçenek TypeError verir
     def test_bilinmeyen_secenek_reddedilir(self):
-        with self.assertRaises(TypeError):
+        with self.assertRaises(ValueError):
             self.servis.siparis_olustur("standart", "Ali", self.satirlar, renk="mavi")
     # Hatalı ürün satırı reddedilir
     def test_hatali_urun_satiri_reddedilir(self):
-        with self.assertRaises(TypeError):
+        with self.assertRaises(ValueError):
             self.servis.siparis_olustur("standart", "Ali", [{"stok_kodu": "A1"}])
     # Ürünler liste değilse reddedilir
     def test_urunler_liste_olmali(self):
