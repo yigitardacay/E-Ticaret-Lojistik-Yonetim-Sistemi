@@ -156,8 +156,6 @@ class SiparisTaban(ABC):
     @kargo_ucreti.setter
     def kargo_ucreti(self, deger):
         self._kargo_ucreti = self.tutar_dogrula(deger, "Kargo ücreti")
-        "kargo_ucreti": self._kargo_ucreti,
-        "gecmis": [[durum, zaman.isoformat()] for durum, zaman in self._gecmis],}
     # Ara toplam, kargo ve türe özgü ek tutarı toplar
     def toplam_hesapla(self):
         return round(self.ara_toplam + self.kargo_ucreti_hesapla() + self.ek_tutar_hesapla(), 2)

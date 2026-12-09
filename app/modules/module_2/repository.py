@@ -90,7 +90,8 @@ class JsonSiparisVeriDeposu(SiparisVeriDeposu):
             self._siparisler[siparis.siparis_no] = siparis
     # Bellekteki kayıtları dosyaya yazar
     def kaydet(self):
-         gecici_yol = self._dosya_yolu + ".tmp"
+        satirlar = [siparis.sozluge_cevir() for siparis in self._siparisler.values()]
+        gecici_yol = self._dosya_yolu + ".tmp"
         with open(gecici_yol, "w", encoding="utf-8") as dosya:
             json.dump(satirlar, dosya, ensure_ascii=False, indent=2)
         os.replace(gecici_yol, self._dosya_yolu)
