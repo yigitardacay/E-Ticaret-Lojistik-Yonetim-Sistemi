@@ -93,4 +93,34 @@ def demo_calistir():
     try:
         StandartKargo(
             "TRK999", "SIP99", "BIREYSEL", "10000000146",
-            "Can Öz", "Samsun", 35.0, 20, 20
+            "Can Öz", "Samsun", 35.0, 20, 20, 20, 500.0, "kitap"
+        )
+    except KargoHatasi as hata:
+        print("Yakalanan Hata:", hata)
+
+    # Yasaklı ürün ve soğuk zincir kutu hatası örnekleri
+    print("\n--- Yasaklı Ürün ve Paketleme Hata Kontrolleri ---")
+    try:
+        StandartKargo(
+            "TRK998", "SIP98", "BIREYSEL", "10000000146",
+            "Veli Can", "İzmir", 2.0, 10, 10, 10, 300.0, "patlayici"
+        )
+    except KargoHatasi as hata:
+        print("Yasaklı Ürün Hatası:", hata)
+
+    try:
+        kutusuz = SogukZincirKargo(
+            "TRK997", "SIP97", "KURUMSAL", "1234567890",
+            "Eczane", "Ankara", 4.0, 20, 20, 20, 1000.0, "ilac",
+            sicaklik_c=4.0, termal_kutu_var=False, irsaliye_no="IRS202699"
+        )
+        servis.kargo_kabul_et(kutusuz)
+    except KargoHatasi as hata:
+        print("Paketleme Hatası:", hata)
+
+    print("\n--- Genel Rapor ---")
+    print(servis.genel_ozet_raporu())
+
+
+if __name__ == "__main__":
+    demo_calistir()
