@@ -117,6 +117,22 @@ def test_ek_depo_soyut_sinif_ve_yardimci_dogrulamalar():
         pass
 
 
+# Negatif stok miktarının ürün oluşturma ve İngilizce setter arayüzlerinde reddedildiğini doğrular
+def test_negatif_miktar_urun_olusturma_ve_setterda_reddedilir():
+    try:
+        StandardItem("Ürün", "U-NEG-1", "SKU-NEG-1", "R1", "GENEL-A", "Genel", -1, "in_stock", "karton_kutu", 5)
+        assert False
+    except GecersizVeriHatasi:
+        pass
+
+    urun = StandardItem("Ürün", "U-NEG-2", "SKU-NEG-2", "R1", "GENEL-A", "Genel", 5, "in_stock", "karton_kutu", 2)
+    try:
+        urun.quantity = -1
+        assert False
+    except GecersizVeriHatasi:
+        pass
+
+
 # Stok durumlarının sınıf metodu ile sunulduğunu ve doğrulamada kullanıldığını test eder
 def test_gecerli_stok_durumlari_sinif_metodu():
     assert StandartUrun.gecerli_stok_durumlari() == (
@@ -222,6 +238,24 @@ def test_repository_ingilizce_urun_verisi_yukler():
     assert isinstance(urun, StandardItem)
     assert urun.location == "GENEL-A/R1"
     assert urun.package_type == "koruyucu_kutu"
+
+
+# Depo servisinin kritik stok listeleme ve SKU arama işlevlerini doğrular
+def test_servis_kritik_stok_listeleme_ve_sku_arama():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    urun = StandardItem("Ürün", "U-SRV-1", "SKU-SRV-1", "R1", "GENEL-A", "Genel", 4, "in_stock", "karton_kutu", 5)
+    servis.urunu_depoya_yerlestir(urun)
+
+    assert servis.sku_ile_ara("SKU-SRV-1") is urun
+    assert servis.sku_ile_ara("SKU-YOK") is None
+    assert servis.kritik_stoklari_listele() == [urun]
+
+    try:
+        servis.sku_ile_ara("")
+        assert False
+    except GecersizVeriHatasi:
+        pass
 
 
 # Boş DepoRepository üzerinde geçerli filtre çağrılarının boş liste döndürmesini doğrular

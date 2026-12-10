@@ -209,6 +209,15 @@ class DepoServisi:
         self._bolum_kapasiteleri = {}
         self._islem_gecmisi = []
 
+    # SKU koduna göre ürünü depoda arar ve bulamazsa None döndürür
+    def sku_ile_ara(self, sku):
+        temiz_sku = Depo._metin_dogrula(sku, "SKU")
+        return self._depo_repo.sku_ile_bul(temiz_sku)
+
+    # Kritik veya tükenmiş stoktaki ürünleri servis katmanından listeler
+    def kritik_stoklari_listele(self):
+        return self._depo_repo.kritik_stoklari_listele()
+
     # Varsayılan raf kapasitesini döndürür
     @property
     def varsayilan_raf_kapasitesi(self):
