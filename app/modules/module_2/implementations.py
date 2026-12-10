@@ -204,11 +204,11 @@ class SiparisServisi:
     @staticmethod
     def gunluk_raporu_bicimle(rapor):
         metin_satirlari = [
-            f"=== Günlük Sipariş Raporu ({rapor['tarih']}) ===",f"Toplam sipariş : {rapor['order_count']}",f"İptal edilen   : {rapor['cancelled_count']}",
-            f"Ciro: {rapor['ciro']:.2f} TL", f"Ortalama tutar : {rapor['average_order_amount']:.2f} TL",]
-        for durum, say in rapor["durum_sayilari"].items():
+            f"=== Günlük Sipariş Raporu ({rapor['date']}) ===",f"Toplam sipariş : {rapor['order_count']}",f"İptal edilen   : {rapor['cancelled_count']}",
+            f"Ciro: {rapor['total_revenue']:.2f} TL", f"Ortalama tutar : {rapor['average_order_amount']:.2f} TL",]
+        for durum, say in rapor["status_counts"].items():
             metin_satirlari.append(f"  durum {durum}: {say}")
-        for siparis_turu, say in rapor["tur_sayilari"].items():
+        for siparis_turu, say in rapor["type_counts"].items():
             metin_satirlari.append(f"  tür {siparis_turu}: {say}")
         return "\n".join(metin_satirlari)
     # Çakışmayan yeni bir sipariş ID'si üretir
@@ -328,6 +328,6 @@ class SiparisServisi:
             durum_sayilari[siparis.durum] += 1
             tur_sayilari[siparis.siparis_turu_getir()] = tur_sayilari.get(siparis.siparis_turu_getir(), 0) + 1
         ortalama = round(ciro / len(aktif), 2) if aktif else 0.0
-        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["cancelled"],
-                "ciro": ciro,"average_order_amount": ortalama,
-            "durum_sayilari": durum_sayilari,"tur_sayilari": tur_sayilari,}
+        return {"date": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["cancelled"],
+                "total_revenue": ciro,"average_order_amount": ortalama,
+            "status_counts": durum_sayilari,"type_counts": tur_sayilari,}
