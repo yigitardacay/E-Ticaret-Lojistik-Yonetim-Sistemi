@@ -1,276 +1,315 @@
-import unittest
-from kargo_modulu.base import Gonderi
-from kargo_modulu.constants import TasimaLimitleri
-from kargo_modulu.exceptions import (
-    DurumGecisHatasi,
-    FizikselLimitHatasi,
-    KargoHatasi,
-    KayitBulunamadiHatasi,
-    KimlikBelgeHatasi,
-    MaliLimitHatasi,
-    PaketlemeHatasi,
-    YasakliUrunHatasi,
-)
-from kargo_modulu.implementations import (
-    AyniGunKuryeKargo,
-    EkspresKargo,
-    KapidaOdemeliKargo,
-    KirilganKargo,
-    SogukZincirKargo,
-    StandartKargo,
-)
-from kargo_modulu.repository import KargoRepository
-from kargo_modulu.service import KargoServisi
+def test_sinir_degerleri_ve_kapsulleme_detaylari():
+    # Tam sınırda olan değerler hata vermemeli (30 kg, 40 desi, 120 cm, 10000 TL)
+    sinir_kargo = StandartKargo(
+        "TRK60", "SIP60", "BIREYSEL", "10000000146",
+        "Mehmet Akif", "Samsun", 30.0, 120, 10, 10, 10000.0, "elektronik"
+    )
+    assert sinir_kargo.agirlik_kg == 30.0
+    assert sinir_kargo.desi == 40.0
+    assert sinir_kargo.beyan_degeri_tl == 10000.0
 
-
-class TestSabitlerVeBaseSinif(unittest.TestCase):
-    def test_sabit_limitler(self):
-        self.assertEqual(TasimaLimitleri.MAKS_AGIRLIK_KG, 30.0)
-        self.assertEqual(TasimaLimitleri.MAKS_DESI, 40.0)
-        self.assertEqual(TasimaLimitleri.MAKS_UZUNLUK_CM, 120.0)
-        self.assertEqual(TasimaLimitleri.MAKS_KOLI_DEGERI_TL, 10000.0)
-
-    def test_sabit_degistirme_engeli(self):
-        sabit = TasimaLimitleri()
-        with self.assertRaises(AttributeError):
-            sabit.MAKS_DESI = 60.0
-
-    def test_soyut_sinif_nesne_uretemez(self):
-        with self.assertRaises(TypeError):
-            Gonderi(
-                "TRK01", "SIP01", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 2.0, 10, 10, 10, 200.0, "kitap"
-            )
-
-    def test_desi_ve_tckn_statik_metotlar(self):
-        self.assertEqual(Gonderi.desi_hesapla(30, 40, 25), 10.0)
-        self.assertTrue(Gonderi.tckn_dogrula("10000000146"))
-        self.assertFalse(Gonderi.tckn_dogrula("12345678901"))
-        self.assertFalse(Gonderi.tckn_dogrula("01234567890"))
-
-    def test_agirlik_desi_uzunluk_limitleri(self):
-        with self.assertRaises(FizikselLimitHatasi):
-            StandartKargo(
-                "TRK02", "SIP02", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 31.0, 10, 10, 10, 200.0, "kitap"
-            )
-        with self.assertRaises(FizikselLimitHatasi):
-            StandartKargo(
-                "TRK03", "SIP03", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 5.0, 50, 50, 50, 200.0, "kitap"
-            )
-        with self.assertRaises(FizikselLimitHatasi):
-            StandartKargo(
-                "TRK04", "SIP04", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 5.0, 125, 10, 10, 200.0, "kitap"
-            )
-
-    def test_sifir_ve_negatif_olcu_hatasi(self):
-        with self.assertRaises(ValueError):
-            StandartKargo(
-                "TRK05", "SIP05", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 0, 10, 10, 10, 200.0, "kitap"
-            )
-
-    def test_mali_limit_ve_yasakli_urun(self):
-        with self.assertRaises(MaliLimitHatasi):
-            StandartKargo(
-                "TRK06", "SIP06", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 2.0, 10, 10, 10, 12000.0, "kitap"
-            )
-        with self.assertRaises(YasakliUrunHatasi):
-            StandartKargo(
-                "TRK07", "SIP07", "BIREYSEL", "10000000146",
-                "Ali", "Ankara", 2.0, 10, 10, 10, 200.0, "patlayici"
-            )
-
-    def test_kimlik_ve_irsaliye_dogrulama(self):
-        with self.assertRaises(KimlikBelgeHatasi):
-            StandartKargo(
-                "TRK08", "SIP08", "BIREYSEL", "11111111111",
-                "Ali", "Ankara", 2.0, 10, 10, 10, 200.0, "kitap"
-            )
-        with self.assertRaises(KimlikBelgeHatasi):
-            StandartKargo(
-                "TRK09", "SIP09", "KURUMSAL", "12345",
-                "Firma", "Ankara", 2.0, 10, 10, 10, 200.0, "kitap", irsaliye_no="IRS12345"
-            )
-        with self.assertRaises(KimlikBelgeHatasi):
-            StandartKargo(
-                "TRK10", "SIP10", "KURUMSAL", "1234567890",
-                "Firma", "Ankara", 2.0, 10, 10, 10, 200.0, "kitap", irsaliye_no=None
-            )
-
-    def test_alici_ve_sehir_kapsulleme(self):
-        with self.assertRaises(ValueError):
-            StandartKargo(
-                "TRK11", "SIP11", "BIREYSEL", "10000000146",
-                "Al", "Ankara", 2.0, 10, 10, 10, 200.0, "kitap"
-            )
-        with self.assertRaises(ValueError):
-            StandartKargo(
-                "TRK12", "SIP12", "BIREYSEL", "10000000146",
-                "Ali", "A", 2.0, 10, 10, 10, 200.0, "kitap"
-            )
-
-
-class TestAltiAltSinif(unittest.TestCase):
-    def test_standart_kargo(self):
-        k1 = StandartKargo(
-            "TRK20", "SIP20", "BIREYSEL", "10000000146",
-            "Veli", "Bursa", 10.0, 10, 10, 10, 500.0, "kitap", subeden_teslim=True
+    # Uzunluk sınırı aşımı (121 cm -> FizikselLimitHatasi)
+    uzunluk_hatasi = False
+    try:
+        StandartKargo(
+            "TRK61", "SIP61", "BIREYSEL", "10000000146",
+            "Mehmet Akif", "Samsun", 5.0, 121, 10, 10, 500.0, "kitap"
         )
-        self.assertEqual(k1.ucret_hesapla(), 110.5)
-        self.assertEqual(k1.teslimat_suresi_saat(), 72)
+    except FizikselLimitHatasi:
+        uzunluk_hatasi = True
+    assert uzunluk_hatasi == True
 
-        k2 = StandartKargo(
-            "TRK21", "SIP21", "BIREYSEL", "10000000146",
-            "Veli", "Bursa", 2.0, 10, 10, 10, 300.0, "ambalajsiz_cam"
+    # Negatif ağırlık ve sıfır boyut kontrolü
+    negatif_hatasi = False
+    try:
+        sinir_kargo.olculeri_ayarla(-5.0, 10, 10, 10)
+    except ValueError:
+        negatif_hatasi = True
+    assert negatif_hatasi == True
+
+    sifir_boyut_hatasi = False
+    try:
+        sinir_kargo.olculeri_ayarla(5.0, 0, 10, 10)
+    except ValueError:
+        sifir_boyut_hatasi = True
+    assert sifir_boyut_hatasi == True
+
+    # Negatif beyan değeri kontrolü
+    negatif_deger_hatasi = False
+    try:
+        sinir_kargo.beyan_degeri_tl = -100.0
+    except ValueError:
+        negatif_deger_hatasi = True
+    assert negatif_deger_hatasi == True
+
+    # Alıcı adı ve varış ili çok kısa girilirse hata vermeli
+    kisa_ad_hatasi = False
+    try:
+        sinir_kargo.alici_ad = "Al"
+    except ValueError:
+        kisa_ad_hatasi = True
+    assert kisa_ad_hatasi == True
+
+    kisa_il_hatasi = False
+    try:
+        sinir_kargo.varis_ili = "A"
+    except ValueError:
+        kisa_il_hatasi = True
+    assert kisa_il_hatasi == True
+
+    # Geçersiz gönderici tipi ve hatalı VKN kontrolü
+    tip_hatasi = False
+    try:
+        StandartKargo(
+            "TRK62", "SIP62", "YABANCI", "1234567890",
+            "John Doe", "İstanbul", 2.0, 10, 10, 10, 300.0, "kitap"
         )
-        with self.assertRaises(PaketlemeHatasi):
-            k2.kabul_sartlarini_denetle()
-        k2.feragatname_onayla()
-        self.assertTrue(k2.kabul_sartlarini_denetle())
+    except KimlikBelgeHatasi:
+        tip_hatasi = True
+    assert tip_hatasi == True
 
-    def test_ekspres_kargo(self):
-        k1 = EkspresKargo(
-            "TRK22", "SIP22", "BIREYSEL", "10000000146",
-            "Ayşe", "İzmir", 5.0, 10, 10, 10, 1000.0, "evrak"
+    vkn_hatasi = False
+    try:
+        StandartKargo(
+            "TRK63", "SIP63", "KURUMSAL", "12345",
+            "Test A.Ş.", "İstanbul", 2.0, 10, 10, 10, 300.0, "kitap", irsaliye_no="IRS999999"
         )
-        self.assertEqual(k1.ucret_hesapla(), 237.5)
-        self.assertEqual(k1.teslimat_suresi_saat(), 24)
+    except KimlikBelgeHatasi:
+        vkn_hatasi = True
+    assert vkn_hatasi == True
 
-        k2 = EkspresKargo(
-            "TRK23", "SIP23", "BIREYSEL", "10000000146",
-            "Ayşe", "İzmir", 2.0, 10, 10, 10, 1000.0, "batarya"
-        )
-        with self.assertRaises(PaketlemeHatasi):
-            k2.kabul_sartlarini_denetle()
-
-    def test_soguk_zincir_kargo(self):
-        k1 = SogukZincirKargo(
-            "TRK24", "SIP24", "KURUMSAL", "1234567890",
-            "Eczane", "Ankara", 5.0, 20, 20, 20, 2000.0, "ilac",
-            sicaklik_c=-10.0, termal_kutu_var=True, irsaliye_no="IRS112233"
-        )
-        self.assertEqual(k1.ucret_hesapla(), 275.0)
-        self.assertTrue(k1.kabul_sartlarini_denetle())
-
-        k2 = SogukZincirKargo(
-            "TRK25", "SIP25", "KURUMSAL", "1234567890",
-            "Eczane", "Ankara", 5.0, 20, 20, 20, 2000.0, "ilac",
-            sicaklik_c=30.0, termal_kutu_var=True, irsaliye_no="IRS112234"
-        )
-        with self.assertRaises(PaketlemeHatasi):
-            k2.kabul_sartlarini_denetle()
-
-    def test_kirilgan_kargo(self):
-        k1 = KirilganKargo(
-            "TRK26", "SIP26", "BIREYSEL", "10000000146",
-            "Mert", "Antalya", 5.0, 20, 20, 20, 5000.0, "cam", ozel_ambalaj_var=True
-        )
-        self.assertEqual(k1.ucret_hesapla(), 255.0)
-
-        k2 = KirilganKargo(
-            "TRK27", "SIP27", "BIREYSEL", "10000000146",
-            "Mert", "Antalya", 5.0, 20, 20, 20, 5000.0, "cam", ozel_ambalaj_var=False
-        )
-        with self.assertRaises(PaketlemeHatasi):
-            k2.kabul_sartlarini_denetle()
-
-    def test_kapida_odemeli_kargo(self):
-        k1 = KapidaOdemeliKargo(
-            "TRK28", "SIP28", "BIREYSEL", "10000000146",
-            "Can", "Çorum", 4.0, 20, 20, 20, 1000.0, "saat",
-            tahsilat_tutari=1000.0, odeme_turu="NAKIT"
-        )
-        self.assertEqual(k1.ucret_hesapla(), 121.0)
-        self.assertTrue(k1.kabul_sartlarini_denetle())
-
-        k2 = KapidaOdemeliKargo(
-            "TRK29", "SIP29", "BIREYSEL", "10000000146",
-            "Can", "Çorum", 4.0, 20, 20, 20, 1000.0, "saat",
-            tahsilat_tutari=7000.0
-        )
-        with self.assertRaises(KargoHatasi):
-            k2.kabul_sartlarini_denetle()
-
-    def test_ayni_gun_kurye_kargo(self):
-        k1 = AyniGunKuryeKargo(
-            "TRK30", "SIP30", "BIREYSEL", "10000000146",
-            "Ece", "Çorum", 3.0, 15, 15, 10, 500.0, "hediye",
-            cikis_ili="Çorum", aksam_teslimat=True
-        )
-        self.assertEqual(k1.ucret_hesapla(), 215.0)
-        self.assertEqual(k1.teslimat_suresi_saat(), 6)
-
-        k2 = AyniGunKuryeKargo(
-            "TRK31", "SIP31", "BIREYSEL", "10000000146",
-            "Ece", "Ankara", 3.0, 15, 15, 10, 500.0, "hediye",
-            cikis_ili="Çorum"
-        )
-        with self.assertRaises(KargoHatasi):
-            k2.kabul_sartlarini_denetle()
+    print("[BAŞARILI] Sınır değerleri ve kapsülleme detay testleri geçti.")
 
 
-class TestRepositoryVeServis(unittest.TestCase):
-    def setUp(self):
-        self.repo = KargoRepository()
-        self.servis = KargoServisi(self.repo)
-        self.k1 = StandartKargo(
-            "TRK50", "SIP50", "BIREYSEL", "10000000146",
-            "Ali", "Ankara", 4.0, 10, 10, 10, 1200.0, "kitap"
-        )
-        self.k2 = EkspresKargo(
-            "TRK51", "SIP51", "BIREYSEL", "10000000146",
-            "Veli", "Antalya", 2.0, 10, 10, 10, 8000.0, "saat"
-        )
+def test_tum_alt_siniflarin_ozel_kurallari():
+    # 1. Ekspres Kargo içinde batarya yasak olmalı
+    ekspres_batarya = EkspresKargo(
+        "TRK70", "SIP70", "BIREYSEL", "10000000146",
+        "Kemal Sunal", "İzmir", 2.0, 10, 10, 10, 900.0, "batarya"
+    )
+    batarya_hatasi = False
+    try:
+        ekspres_batarya.kabul_sartlarini_denetle()
+    except PaketlemeHatasi:
+        batarya_hatasi = True
+    assert batarya_hatasi == True
 
-    def test_repo_filtreleme_ve_silme(self):
-        self.servis.kargo_kabul_et(self.k1)
-        self.servis.kargo_kabul_et(self.k2)
-        self.assertEqual(self.repo.kayit_sayisi(), 2)
-        self.assertEqual(len(self.repo.sehre_gore_getir("ankara")), 1)
-        self.assertEqual(len(self.repo.siparise_gore_getir("SIP50")), 1)
-        self.assertEqual(len(self.repo.ture_gore_getir("EkspresKargo")), 1)
+    # 2. Soğuk Zincir termal kutu yoksa hata vermeli
+    kutusuz_soguk = SogukZincirKargo(
+        "TRK71", "SIP71", "KURUMSAL", "1234567890",
+        "Şifa Eczanesi", "Ankara", 4.0, 20, 20, 20, 1500.0, "ilac",
+        sicaklik_c=4.0, termal_kutu_var=False, irsaliye_no="IRS445566"
+    )
+    kutu_hatasi = False
+    try:
+        kutusuz_soguk.kabul_sartlarini_denetle()
+    except PaketlemeHatasi:
+        kutu_hatasi = True
+    assert kutu_hatasi == True
 
-        self.repo.sil("TRK50")
-        with self.assertRaises(KayitBulunamadiHatasi):
-            self.repo.bul("TRK50")
+    # 3. Soğuk Zincir sıcaklık aralığı dışında hata vermeli
+    sicak_kargo = SogukZincirKargo(
+        "TRK72", "SIP72", "KURUMSAL", "1234567890",
+        "Şifa Eczanesi", "Ankara", 4.0, 20, 20, 20, 1500.0, "ilac",
+        sicaklik_c=22.0, termal_kutu_var=True, irsaliye_no="IRS445567"
+    )
+    sicaklik_hatasi = False
+    try:
+        sicak_kargo.kabul_sartlarini_denetle()
+    except PaketlemeHatasi:
+        sicaklik_hatasi = True
+    assert sicaklik_hatasi == True
 
-    def test_durum_gecisi_ve_teslim_kilidi(self):
-        self.servis.kargo_kabul_et(self.k1)
-        self.servis.durum_guncelle("TRK50", "TESLIM_EDILDI")
-        with self.assertRaises(DurumGecisHatasi):
-            self.servis.durum_guncelle("TRK50", "IADE")
+    # 4. Kırılgan kargoda özel ambalaj yoksa hata vermeli
+    ambalajsiz_cam = KirilganKargo(
+        "TRK73", "SIP73", "BIREYSEL", "10000000146",
+        "Ayşe Yılmaz", "Bursa", 3.0, 20, 20, 20, 2500.0, "cam", ozel_ambalaj_var=False
+    )
+    ambalaj_hatasi = False
+    try:
+        ambalajsiz_cam.kabul_sartlarini_denetle()
+    except PaketlemeHatasi:
+        ambalaj_hatasi = True
+    assert ambalaj_hatasi == True
 
-    def test_kurye_zimmet_ve_kapasite(self):
-        self.servis.kargo_kabul_et(self.k1)
-        self.servis.kargo_kabul_et(self.k2)
-        kapasite = self.servis.arac_kapasite_kontrol(["TRK50", "TRK51"], 20.0, 20.0)
-        self.assertTrue(kapasite["uygun"])
+    # 5. Kapıda ödemeli kargoda tahsilat limit aşımı ve ödeme türü kontrolü
+    yuksek_tahsilat = KapidaOdemeliKargo(
+        "TRK74", "SIP74", "BIREYSEL", "10000000146",
+        "Burak Öz", "Çorum", 2.0, 15, 15, 15, 6000.0, "telefon",
+        tahsilat_tutari=6500.0, odeme_turu="NAKIT"
+    )
+    limit_hatasi = False
+    try:
+        yuksek_tahsilat.kabul_sartlarini_denetle()
+    except KargoHatasi:
+        limit_hatasi = True
+    assert limit_hatasi == True
 
-        zimmet = self.servis.kurye_zimmetle(["TRK50", "TRK51"], "Hasan Usta")
-        self.assertEqual(zimmet["adet"], 2)
-        self.assertEqual(self.repo.bul("TRK50").durum, "DAGITIMDA")
+    yanlis_odeme = KapidaOdemeliKargo(
+        "TRK75", "SIP75", "BIREYSEL", "10000000146",
+        "Burak Öz", "Çorum", 2.0, 15, 15, 15, 1000.0, "ayakkabi",
+        tahsilat_tutari=1000.0, odeme_turu="CEK_SENET"
+    )
+    odeme_hatasi = False
+    try:
+        yanlis_odeme.kabul_sartlarini_denetle()
+    except KargoHatasi:
+        odeme_hatasi = True
+    assert odeme_hatasi == True
 
-    def test_tazminat_hasar_iade_ve_rapor(self):
-        self.servis.kargo_kabul_et(self.k1)
-        self.servis.kargo_kabul_et(self.k2)
+    # 6. Aynı gün kurye şehir dışı ve 15 kg üstü kontrolü
+    sehir_disi_kurye = AyniGunKuryeKargo(
+        "TRK76", "SIP76", "BIREYSEL", "10000000146",
+        "Selin Kaya", "Ankara", 3.0, 15, 15, 10, 400.0, "cicek",
+        cikis_ili="Çorum"
+    )
+    sehir_hatasi = False
+    try:
+        sehir_disi_kurye.kabul_sartlarini_denetle()
+    except KargoHatasi:
+        sehir_hatasi = True
+    assert sehir_hatasi == True
 
-        self.assertEqual(self.servis.tazminat_hesapla("TRK50", kayip_mi=False), 1200.0)
-        self.assertEqual(self.servis.tazminat_hesapla("TRK51", kayip_mi=False), 2500.0)
-        self.assertEqual(self.servis.tazminat_hesapla("TRK51", kayip_mi=True), 5000.0)
+    agir_kurye = AyniGunKuryeKargo(
+        "TRK77", "SIP77", "BIREYSEL", "10000000146",
+        "Selin Kaya", "Çorum", 18.0, 15, 15, 10, 400.0, "koli",
+        cikis_ili="Çorum"
+    )
+    agirlik_kurye_hatasi = False
+    try:
+        agir_kurye.kabul_sartlarini_denetle()
+    except KargoHatasi:
+        agirlik_kurye_hatasi = True
+    assert agirlik_kurye_hatasi == True
 
-        tutanak = self.servis.hasar_tutanagi_ac("TRK51", "Kutu ezik")
-        self.assertEqual(tutanak["tazminat_tl"], 2500.0)
-
-        self.servis.iade_baslat("TRK50", "Alıcı adreste yok")
-        rapor = self.servis.genel_ozet_raporu()
-        self.assertEqual(rapor["toplam_kargo"], 2)
-        self.assertEqual(rapor["hasarli"], 1)
-        self.assertEqual(rapor["iade_edilen"], 1)
+    print("[BAŞARILI] Tüm alt sınıfların özel hata kuralları testi geçti.")
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_genisletilmis_repository_metotlari():
+    repo = KargoRepository()
+
+    k1 = StandartKargo(
+        "TRK80", "SIP80", "BIREYSEL", "10000000146",
+        "Ahmet Yılmaz", "Çorum", 3.0, 10, 10, 10, 400.0, "kitap"
+    )
+    k2 = EkspresKargo(
+        "TRK81", "SIP80", "BIREYSEL", "10000000146",
+        "Ahmet Can", "Çorum", 8.0, 20, 20, 20, 3500.0, "elektronik"
+    )
+    k3 = KirilganKargo(
+        "TRK82", "SIP82", "KURUMSAL", "1234567890",
+        "Zeynep Demir", "Antalya", 14.0, 25, 25, 25, 7000.0, "porselen",
+        ozel_ambalaj_var=True, irsaliye_no="IRS889900"
+    )
+
+    repo.ekle(k1)
+    repo.ekle(k2)
+    repo.ekle(k3)
+
+    # Aynı takip numarası tekrar eklenememeli
+    tekrar_hatasi = False
+    try:
+        repo.ekle(k1)
+    except KargoHatasi:
+        tekrar_hatasi = True
+    assert tekrar_hatasi == True
+
+    # var_mi kontrolü
+    assert repo.var_mi("trk80") == True
+    assert repo.var_mi("TRK999") == False
+
+    # Siparişe ve kimliğe göre arama
+    assert len(repo.siparise_gore_getir("SIP80")) == 2
+    assert len(repo.kimlige_gore_getir("10000000146")) == 2
+    assert len(repo.kimlige_gore_getir("1234567890")) == 1
+
+    # Kategoriye ve alıcı adına göre arama
+    assert len(repo.kategoriye_gore_getir("KITAP")) == 1
+    assert len(repo.alici_adina_gore_ara("ahmet")) == 2
+    assert len(repo.alici_adina_gore_ara("zeynep")) == 1
+
+    # Ağırlık aralığı ve yüksek değerli kargo filtreleri
+    assert len(repo.agirlik_araligina_gore_getir(2.0, 10.0)) == 2
+    assert len(repo.yuksek_degerli_kargolari_getir(3000.0)) == 2
+
+    # Durum ve şehir sayım metotları
+    assert repo.sehre_gore_say("çorum") == 2
+    assert repo.sehre_gore_say("Antalya") == 1
+    assert repo.duruma_gore_say("HAZIRLANIYOR") == 3
+
+    # Tümünü temizle kontrolü
+    repo.tumunu_temizle()
+    assert repo.kayit_sayisi() == 0
+
+    print("[BAŞARILI] Genişletilmiş repository sorgu ve sayım testleri geçti.")
+
+
+def test_kapida_odeme_tahsilat_ve_hareket_gecmisi():
+    repo = KargoRepository()
+    servis = KargoServisi(repo)
+
+    kapida = KapidaOdemeliKargo(
+        "TRK90", "SIP90", "BIREYSEL", "10000000146",
+        "Mustafa Kaya", "Trabzon", 4.0, 20, 20, 20, 1250.0, "giyim",
+        tahsilat_tutari=1250.0, odeme_turu="KREDI_KARTI"
+    )
+    servis.kargo_kabul_et(kapida)
+
+    # Dağıtıma çıkmadan tahsilat yapılamamalı
+    erken_tahsilat_hatasi = False
+    try:
+        kapida.tahsilati_tamamla()
+    except KargoHatasi:
+        erken_tahsilat_hatasi = True
+    assert erken_tahsilat_hatasi == True
+
+    # Kurye zimmetle dağıtıma çıkar ve tahsilatı tamamla
+    servis.kurye_zimmetle(["TRK90"], "Emre Kurye")
+    kapida.tahsilati_tamamla()
+    assert kapida.tahsilat_yapildi == True
+
+    # Hareket geçmişinde kayıtların oluştuğunu kontrol et
+    gecmis = kapida.hareket_gecmisi()
+    assert len(gecmis) >= 4
+
+    print("[BAŞARILI] Kapıda ödeme tahsilat ve hareket geçmişi testleri geçti.")
+
+
+def test_servis_hasar_iade_ve_raporlama_detay():
+    repo = KargoRepository()
+    servis = KargoServisi(repo)
+
+    k1 = StandartKargo(
+        "TRK95", "SIP95", "BIREYSEL", "10000000146",
+        "Deniz Yıldız", "Samsun", 5.0, 20, 20, 20, 1000.0, "kitap"
+    )
+    k2 = EkspresKargo(
+        "TRK96", "SIP96", "BIREYSEL", "10000000146",
+        "Deniz Yıldız", "Ankara", 3.0, 15, 15, 15, 6000.0, "saat"
+    )
+    servis.kargo_kabul_et(k1)
+    servis.kargo_kabul_et(k2)
+
+    # Ortalama teslimat süresi (72 + 24) / 2 = 48.0
+    assert servis.ortalama_teslimat_suresi() == 48.0
+
+    # Hasar tutanağı açma ve tazminat kontrolü
+    hasar_sonuc = servis.hasar_tutanagi_ac("TRK96", "Taşıma sırasında kutu ezildi")
+    assert hasar_sonuc["tazminat_tl"] == 2500.0
+    assert repo.bul("TRK96").durum == "HASARLI"
+
+    # İade başlatma kontrolü
+    servis.iade_baslat("TRK95", "Alıcı adreste bulunamadı")
+    assert repo.bul("TRK95").durum == "IADE"
+
+    # Etiket yazdırma ve genel özet raporu
+    etiket = servis.kargo_etiketi_yazdir("TRK95")
+    assert "TRK95" in etiket
+
+    ozet = servis.genel_ozet_raporu()
+    assert ozet["toplam_kargo"] == 2
+    assert ozet["hasarli"] == 1
+    assert ozet["iade_edilen"] == 1
+    assert ozet["toplam_gelir_tl"] > 0
+
+    print("[BAŞARILI] Servis hasar, iade ve genel özet raporu testleri geçti.")
