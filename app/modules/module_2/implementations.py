@@ -250,13 +250,7 @@ class SiparisServisi:
         if siparis_no is None:
             siparis_no = self._benzersiz_no_uret()
         try:
-            siparis = siparis_sinifi(
-                siparis_no=siparis_no,
-                musteri_adi=musteri_adi,
-                urunler=urunler,
-                siparis_tarihi=siparis_tarihi,
-                **secenekler,
-            )
+            siparis = siparis_sinifi(siparis_no=siparis_no,musteri_adi=musteri_adi,urunler=urunler,siparis_tarihi=siparis_tarihi,**secenekler,)
         except TypeError as hata:
             raise ValueError(f"Geçersiz sipariş seçenekleri: {hata}") from hata
         self._veri_deposu.ekle(siparis)
@@ -270,13 +264,13 @@ class SiparisServisi:
     # Stoğu kontrol edip düşürerek siparişi onaylar
     def siparisi_onayla(self, siparis_no):
         siparis = self.siparis_getir(siparis_no)
-        self._gecisi_denetle(siparis, "onaylandı")
+        self._gecisi_denetle(siparis, "approved")
         if self._stok_arayuzu is not None:
             self._stok_ayir(siparis)
         siparis.onayla()
         self._veri_deposu.guncelle(siparis)
         return siparis
-    # Onaylı siparişi paketlenmiş yapar
+    # approved siparişi paketlenmiş yapar
     def siparisi_paketle(self, siparis_no):
         siparis = self.siparis_getir(siparis_no)
         siparis.paketle()
@@ -285,8 +279,8 @@ class SiparisServisi:
     # Siparişi iptal eder, ayrılmış stoğu depoya iade eder
     def siparisi_iptal_et(self, siparis_no):
         siparis = self.siparis_getir(siparis_no)
-        self._gecisi_denetle(siparis, "iptal edildi")
-        if self._stok_arayuzu is not None and siparis.durum in ("onaylandı", "paketlendi"):
+        self._gecisi_denetle(siparis, "cancelled")
+        if self._stok_arayuzu is not None and siparis.durum in ("approved", "packed"):
             self._stok_iade_et(siparis.urunler)
         siparis.iptal_et()
         self._veri_deposu.guncelle(siparis)
@@ -312,10 +306,10 @@ class SiparisServisi:
         return self._veri_deposu.duruma_gore_bul(durum)
     # Kargo modülünün kullanacağı paketlenmiş siparişleri listeler
     def paketlenmis_siparisleri_listele(self):
-        return self._veri_deposu.duruma_gore_bul("paketlendi")
+        return self._veri_deposu.duruma_gore_bul("packed")
     # Siparişin paketlenmiş olup olmadığını söyler
     def siparis_paketlendi_mi(self, siparis_no):
-        return self.siparis_getir(siparis_no).durum == "paketlendi"
+        return self.siparis_getir(siparis_no).durum == "packed"
     # Her durum için sipariş sayısını verir
     def duruma_gore_say(self):
         sayilar = {durum: 0 for durum in SiparisTaban.gecerli_durumlari_getir()}
@@ -334,7 +328,6 @@ class SiparisServisi:
             durum_sayilari[siparis.durum] += 1
             tur_sayilari[siparis.siparis_turu_getir()] = tur_sayilari.get(siparis.siparis_turu_getir(), 0) + 1
         ortalama = round(ciro / len(aktif), 2) if aktif else 0.0
-        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["iptal edildi"],
+        return {"tarih": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["cancelled"],
                 "ciro": ciro,"average_order_amount": ortalama,
             "durum_sayilari": durum_sayilari,"tur_sayilari": tur_sayilari,}
-
