@@ -1,14 +1,43 @@
-from .base import Depo
+from .base import StockItemBase
 from .exceptions import GecersizVeriHatasi
 
 
 # Standart depo ürünlerinin kritik eşik ve depolama kurallarını yöneten alt sınıf
-class StandartUrun(Depo):
+class StandardItem(StockItemBase):
     # Standart ürünü kritik eşik değeriyle başlatır
-    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, kritik_esik=10):
+    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, paketleme_turu=None, kritik_esik=None, *, package_type=None, critical_threshold=None):
+        if package_type is not None:
+            if paketleme_turu is not None:
+                raise GecersizVeriHatasi("Paketleme türü yalnızca bir kez verilmelidir.")
+            paketleme_turu = package_type
+        if critical_threshold is not None:
+            if kritik_esik is not None:
+                raise GecersizVeriHatasi("Kritik eşik yalnızca bir kez verilmelidir.")
+            kritik_esik = critical_threshold
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
+        self._paketleme_turu = self._metin_dogrula(paketleme_turu, "paketleme_turu")
         self._kritik_esik = self._sayi_dogrula(kritik_esik, "kritik_esik")
         self.stok_durumu_guncelle()
+
+    # Ürünün paketleme türünü döndürür
+    @property
+    def paketleme_turu(self):
+        return self._paketleme_turu
+
+    # Paketleme türünü boş olmayan metinle günceller
+    @paketleme_turu.setter
+    def paketleme_turu(self, yeni):
+        self._paketleme_turu = self._metin_dogrula(yeni, "paketleme_turu")
+
+    # Paketleme türünü İngilizce property adıyla sunar
+    @property
+    def package_type(self):
+        return self.paketleme_turu
+
+    # Paketleme türünü İngilizce property adıyla günceller
+    @package_type.setter
+    def package_type(self, yeni):
+        self.paketleme_turu = yeni
 
     # Ürünün kritik eşik değerini döndürür
     @property
@@ -21,13 +50,23 @@ class StandartUrun(Depo):
         self._kritik_esik = self._sayi_dogrula(yeni, "kritik_esik")
         self.stok_durumu_guncelle()
 
+    # Kritik stok eşiğini İngilizce property adıyla sunar
+    @property
+    def critical_threshold(self):
+        return self.kritik_esik
+
+    # Kritik stok eşiğini İngilizce property adıyla doğrulayarak günceller
+    @critical_threshold.setter
+    def critical_threshold(self, yeni):
+        self.kritik_esik = yeni
+
     # Ürünün kritik eşik değerini hesaplatır
     def kritik_esik_hesapla(self):
         return self.kritik_esik
 
     # Ürünün depolama özeti fonksiyonunda özetini döndürür
     def depolama_ozeti(self):
-        return f"Standart Ürün: {self.ad} | Konum: {self.bolum}/{self.raf} | Kritik Eşik: {self.kritik_esik}"
+        return f"Standart Ürün: {self.ad} | Konum: {self.bolum}/{self.raf} | Paketleme Türü: {self.paketleme_turu}"
 
     # Standart ürünün stok yeterliliğine göre sevkiyat uygunluğunu kontrol eder
     def sevkiyat_uygun_mu(self, talep_adedi):
@@ -37,15 +76,25 @@ class StandartUrun(Depo):
 
 
 # Sıcaklık ve son kullanma tarihi hassasiyeti olan soğuk zincir ürünlerini yöneten alt sınıf
-class SogukZincirUrunu(Depo):
+class ColdChainItem(StockItemBase):
     # Soğuk zincir ürününü sıcaklık ve son kullanma tarihi doğrulamasıyla başlatır
-    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, hedef_sicaklik=4, son_kullanma_tarihi="2026-12-31"):
+    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, hedef_sicaklik=None, son_kullanma_tarihi=None):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
         if isinstance(hedef_sicaklik, bool) or not isinstance(hedef_sicaklik, (int, float)) or not (-25 <= hedef_sicaklik <= 15):
             raise GecersizVeriHatasi("Hedef sıcaklık değeri -25 ile +15 derece arasında bir sayı olmalı.")
         self._hedef_sicaklik = hedef_sicaklik
         self._son_kullanma_tarihi = self._metin_dogrula(son_kullanma_tarihi, "son_kullanma_tarihi")
         self.stok_durumu_guncelle()
+
+    # Saklama sıcaklığını İngilizce property adıyla döndürür
+    @property
+    def storage_temperature(self):
+        return self.hedef_sicaklik
+
+    # Saklama sıcaklığını İngilizce property adıyla doğrulayarak günceller
+    @storage_temperature.setter
+    def storage_temperature(self, yeni):
+        self.hedef_sicaklik = yeni
 
     # Ürünün hedef sıcaklık değerini döndürür
     @property
@@ -94,9 +143,9 @@ class SogukZincirUrunu(Depo):
 
 
 # Kırılganlık seviyesine göre kritik eşik belirleyen hassas ürünleri yöneten alt sınıf
-class HassasUrun(Depo):
+class FragileItem(StockItemBase):
     # Hassas ürünü kırılganlık seviyesi değeriyle başlatır
-    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, kirilganlik_seviyesi="orta"):
+    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, kirilganlik_seviyesi=None):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
         seviye = self._metin_dogrula(kirilganlik_seviyesi, "kirilganlik_seviyesi").lower()
         if seviye not in ("dusuk", "orta", "yuksek"):
@@ -118,6 +167,16 @@ class HassasUrun(Depo):
         self._kirilganlik_seviyesi = seviye
         self.stok_durumu_guncelle()
 
+    # Koruma seviyesini İngilizce property adıyla döndürür
+    @property
+    def protection_level(self):
+        return self.kirilganlik_seviyesi
+
+    # Koruma seviyesini İngilizce property adıyla doğrulayarak günceller
+    @protection_level.setter
+    def protection_level(self, yeni):
+        self.kirilganlik_seviyesi = yeni
+
     # Kritik eşik değerini döndürür
     def kritik_esik_hesapla(self):
         esikler = {"dusuk": 8, "orta": 12, "yuksek": 20}
@@ -125,7 +184,7 @@ class HassasUrun(Depo):
 
     # Depolama özeti değerini özel olarak döndürür
     def depolama_ozeti(self):
-        return f"Hassas Ürün: {self.ad} | Konum: {self.bolum}/{self.raf} | Kırılganlık: {self.kirilganlik_seviyesi} | Kritik Eşik: {self.kritik_esik_hesapla()}"
+        return f"Hassas Ürün: {self.ad} | Konum: {self.bolum}/{self.raf} | Kırılganlık: {self.kirilganlik_seviyesi}"
 
     # Kırılganlık seviyesine göre üst üste istiflenebilecek maksimum koli sayısını döndürür
     def maksimum_istif_sayisi(self):
@@ -144,9 +203,9 @@ class HassasUrun(Depo):
 
 
 # Yanıcı, aşındırıcı veya zehirli maddelerin güvenlik ve sevkiyat kurallarını yöneten alt sınıf
-class TehlikeliMaddeUrunu(Depo):
+class HazardousItem(StockItemBase):
     # Tehlikeli madde ürününü tehlike sınıfı ve havalandırma şartıyla başlatır
-    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, tehlike_sinifi="yanici", havalandirma_gerekli=True):
+    def __init__(self, ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu, tehlike_sinifi=None, havalandirma_gerekli=None):
         super().__init__(ad, urun_id, sku, raf, bolum, kategori, miktar, stok_durumu)
         sinif = self._metin_dogrula(tehlike_sinifi, "tehlike_sinifi").lower()
         if sinif not in ("yanici", "asindirici", "zehirli"):
@@ -212,3 +271,9 @@ class TehlikeliMaddeUrunu(Depo):
             "zehirli": "Sızdırmaz ambalaj ve aktif havalandırma ile depolayınız",
         }
         return talimatlar[self._tehlike_sinifi]
+
+
+StandartUrun = StandardItem
+SogukZincirUrunu = ColdChainItem
+HassasUrun = FragileItem
+TehlikeliMaddeUrunu = HazardousItem

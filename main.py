@@ -2,10 +2,10 @@ from app.modules.module_1 import (
     DepoHatasi,
     DepoRepository,
     DepoServisi,
-    HassasUrun,
-    SogukZincirUrunu,
-    StandartUrun,
-    TehlikeliMaddeUrunu,
+    ColdChainItem,
+    FragileItem,
+    HazardousItem,
+    StandardItem,
 )
 from app.modules.module_2 import (
     FonksiyonStokArayuzu,
@@ -46,11 +46,11 @@ def depoyu_hazirla():
     depo_servisi.bolum_kapasitesi_tanimla("TEHLIKE-B", 60)
 
     urunler = [
-        StandartUrun("Kablosuz Klavye", "URN-101", "SKU-KLV-01", "R1", "GENEL-A", "Elektronik", 50, "in_stock", 15),
-        StandartUrun("Telefon Kılıfı", "URN-102", "SKU-TEL-02", "R2", "GENEL-A", "Aksesuar", 40, "in_stock", 10),
-        SogukZincirUrunu("Soğuk Zincir İlaç", "URN-201", "SKU-ILC-01", "R1", "SOGUK-A", "Sağlık", 30, "in_stock", 4.0, "2027-06-30"),
-        HassasUrun("Kristal Avize", "URN-301", "SKU-AVZ-01", "R1", "HASSAS-C", "Aydınlatma", 15, "in_stock", "yuksek"),
-        TehlikeliMaddeUrunu("Endüstriyel Çözücü", "URN-401", "SKU-COZ-01", "R1", "TEHLIKE-B", "Kimyasal", 20, "in_stock", "yanici", True),
+        StandardItem("Kablosuz Klavye", "URN-101", "SKU-KLV-01", "R1", "GENEL-A", "Elektronik", 50, "in_stock", "karton_kutu", 15),
+        StandardItem("Telefon Kılıfı", "URN-102", "SKU-TEL-02", "R2", "GENEL-A", "Aksesuar", 40, "in_stock", "koruyucu_kutu", 10),
+        ColdChainItem("Soğuk Zincir İlaç", "URN-201", "SKU-ILC-01", "R1", "SOGUK-A", "Sağlık", 30, "in_stock", 4.0, "2027-06-30"),
+        FragileItem("Kristal Avize", "URN-301", "SKU-AVZ-01", "R1", "HASSAS-C", "Aydınlatma", 15, "in_stock", "yuksek"),
+        HazardousItem("Endüstriyel Çözücü", "URN-401", "SKU-COZ-01", "R1", "TEHLIKE-B", "Kimyasal", 20, "in_stock", "yanici", True),
     ]
     depo_servisi.toplu_urun_yerlestir(urunler)
     return depo_repo, depo_servisi
@@ -178,7 +178,7 @@ def iade_surecini_calistir(siparisler, depo_servisi):
 # Dört modülün özel istisna sınıflarının hatalı senaryolarda sistemi koruduğunu gösterir
 def moduller_arasi_hata_kontrolleri(depo_servisi, siparis_servisi, iade_servisi):
     try:
-        hatali_urun = SogukZincirUrunu("Süt", "URN-999", "SKU-SUT-99", "R1", "GENEL-A", "Gıda", 5, "in_stock")
+        hatali_urun = ColdChainItem("Süt", "URN-999", "SKU-SUT-99", "R1", "GENEL-A", "Gıda", 5, "in_stock", 4.0, "2027-01-15")
         depo_servisi.urunu_depoya_yerlestir(hatali_urun)
     except DepoHatasi as hata:
         print(f"[Modül 1 - {type(hata).__name__}] {hata}")

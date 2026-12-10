@@ -1,9 +1,14 @@
+from pathlib import Path
+import sys
+
+
 try:
-    from .implementations import StandartUrun, SogukZincirUrunu, HassasUrun, TehlikeliMaddeUrunu
+    from .implementations import StandardItem, ColdChainItem, FragileItem, HazardousItem
     from .repository import DepoRepository, DepoServisi
 except ImportError:
-    from implementations import StandartUrun, SogukZincirUrunu, HassasUrun, TehlikeliMaddeUrunu
-    from repository import DepoRepository, DepoServisi
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from app.modules.module_1.implementations import StandardItem, ColdChainItem, FragileItem, HazardousItem
+    from app.modules.module_1.repository import DepoRepository, DepoServisi
 
 
 # Örnek depo havuzu, bölüm kapasiteleri ve 4 farklı tipte 6 ürün oluşturur
@@ -16,12 +21,12 @@ def ornek_depo_olustur():
     servis.bolum_kapasitesi_tanimla("HASSAS-C", 50)
 
     urunler = [
-        StandartUrun("Kablosuz Klavye", "URN-101", "SKU-KLV-01", "R1", "GENEL-A", "Elektronik", 45, "in_stock", 15),
-        StandartUrun("Ofis Sandalyesi", "URN-102", "SKU-SND-02", "R2", "GENEL-A", "Mobilya", 8, "in_stock", 10),
-        SogukZincirUrunu("Organik Süt 1L", "URN-201", "SKU-SUT-01", "R1", "SOGUK-A", "Gıda", 35, "in_stock", 4.0, "2026-12-20"),
-        SogukZincirUrunu("Dondurulmuş Somon", "URN-202", "SKU-SMN-02", "R2", "SOGUK-A", "Gıda", 20, "in_stock", -18.0, "2027-03-15"),
-        HassasUrun("Kristal Avize", "URN-301", "SKU-AVZ-01", "R1", "HASSAS-C", "Aydınlatma", 12, "in_stock", "yuksek"),
-        TehlikeliMaddeUrunu("Zehirli Kimyasal", "URN-401", "SKU-COZ-01", "R1", "TEHLIKE-B", "Kimyasal", 18, "in_stock", "zehirli", False),
+        StandardItem("Kablosuz Klavye", "URN-101", "SKU-KLV-01", "R1", "GENEL-A", "Elektronik", 45, "in_stock", "karton_kutu", 15),
+        StandardItem("Ofis Sandalyesi", "URN-102", "SKU-SND-02", "R2", "GENEL-A", "Mobilya", 8, "in_stock", "ahsap_kasa", 10),
+        ColdChainItem("Organik Süt 1L", "URN-201", "SKU-SUT-01", "R1", "SOGUK-A", "Gıda", 35, "in_stock", 4.0, "2026-12-20"),
+        ColdChainItem("Dondurulmuş Somon", "URN-202", "SKU-SMN-02", "R2", "SOGUK-A", "Gıda", 20, "in_stock", -18.0, "2027-03-15"),
+        FragileItem("Kristal Avize", "URN-301", "SKU-AVZ-01", "R1", "HASSAS-C", "Aydınlatma", 12, "in_stock", "yuksek"),
+        HazardousItem("Zehirli Kimyasal", "URN-401", "SKU-COZ-01", "R1", "TEHLIKE-B", "Kimyasal", 18, "in_stock", "zehirli", False),
     ]
 
     servis.toplu_urun_yerlestir(urunler)
@@ -43,7 +48,7 @@ def polimorfizm_ozetlerini_goster(repo):
 # Bölüm kısıtlarını, raf kapasitesi aşımını ve raf transferini test eder
 def kural_ve_transfer_senaryosu(servis):
     print("\n--- 2. BÖLÜM KURALLARI, KAPASİTE VE RAF TRANSFERİ ---")
-    hatali_soguk = SogukZincirUrunu("Taze Peynir", "URN-999", "SKU-PEY-99", "R1", "GENEL-A", "Gıda", 10, "in_stock", 4.0, "2026-12-25")
+    hatali_soguk = ColdChainItem("Taze Peynir", "URN-999", "SKU-PEY-99", "R1", "GENEL-A", "Gıda", 10, "in_stock", 4.0, "2026-12-25")
     try:
         servis.urunu_depoya_yerlestir(hatali_soguk)
     except ValueError as hata:
@@ -131,6 +136,8 @@ def fiziksel_sayim_ve_ozel_kurallar_senaryosu(repo, servis):
             "bolum": "GENEL-A",
             "kategori": "Elektronik",
             "miktar": 30,
+            "stok_durumu": "in_stock",
+            "paketleme_turu": "koruyucu_kutu",
             "kritik_esik": 10,
         }
     ])

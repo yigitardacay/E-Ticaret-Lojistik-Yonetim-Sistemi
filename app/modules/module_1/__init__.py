@@ -1,7 +1,40 @@
-from .base import Depo
-from .exceptions import (BolumUyumsuzluguHatasi,DepoHatasi,GecersizVeriHatasi,KapasiteAsimiHatasi,YetersizStokHatasi,)
-from .implementations import (StandartUrun,SogukZincirUrunu,HassasUrun,TehlikeliMaddeUrunu,)
+from .base import Depo, StockItemBase
+from .exceptions import (
+    BolumUyumsuzluguHatasi,
+    DepoHatasi,
+    GecersizVeriHatasi,
+    KapasiteAsimiHatasi,
+    YetersizStokHatasi,
+)
+from .implementations import (
+    ColdChainItem,
+    FragileItem,
+    HazardousItem,
+    HassasUrun,
+    SogukZincirUrunu,
+    StandartUrun,
+    StandardItem,
+    TehlikeliMaddeUrunu,
+)
 from .repository import DepoRepository, DepoServisi
 
-# Depo yönetimi modülünün dışa aktarılan sınıf, istisna ve servis listesi
-__all__ = ["Depo","DepoHatasi","KapasiteAsimiHatasi","BolumUyumsuzluguHatasi","YetersizStokHatasi","GecersizVeriHatasi","StandartUrun","SogukZincirUrunu","HassasUrun","TehlikeliMaddeUrunu","DepoRepository","DepoServisi",]
+
+__all__ = [
+    "Depo",
+    "StockItemBase",
+    "DepoHatasi",
+    "KapasiteAsimiHatasi",
+    "BolumUyumsuzluguHatasi",
+    "YetersizStokHatasi",
+    "GecersizVeriHatasi",
+    "StandartUrun",
+    "StandardItem",
+    "SogukZincirUrunu",
+    "ColdChainItem",
+    "HassasUrun",
+    "FragileItem",
+    "TehlikeliMaddeUrunu",
+    "HazardousItem",
+    "DepoRepository",
+    "DepoServisi",
+]

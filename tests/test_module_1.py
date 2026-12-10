@@ -1,3 +1,10 @@
+from app.modules.module_1 import (
+    ColdChainItem,
+    FragileItem,
+    HazardousItem,
+    StandardItem,
+    StockItemBase,
+)
 from app.modules.module_1.base import Depo
 from app.modules.module_1.implementations import (
     StandartUrun,
@@ -10,7 +17,7 @@ from app.modules.module_1.exceptions import BolumUyumsuzluguHatasi, DepoHatasi, 
 
 # Alt sınıfların kritik eşik ve sevkiyat uygunluk polimorfizmini doğrular
 def test_polimorfizm_ve_kritik_esik():
-    standart = StandartUrun("Monitör", "U-1", "SKU-1", "R1", "GENEL-A", "Elektronik", 20, "in_stock", 12)
+    standart = StandartUrun("Monitör", "U-1", "SKU-1", "R1", "GENEL-A", "Elektronik", 20, "in_stock", "karton_kutu", 12)
     soguk = SogukZincirUrunu("Aşı", "U-2", "SKU-2", "R1", "SOGUK-A", "Medikal", 30, "in_stock", -10.0, "2026-12-30")
     hassas = HassasUrun("Vazo", "U-3", "SKU-3", "R1", "HASSAS-A", "Dekor", 15, "in_stock", "yuksek")
     tehlikeli = TehlikeliMaddeUrunu("Asit", "U-4", "SKU-4", "R1", "TEHLIKE-A", "Kimya", 10, "in_stock", "zehirli", False)
@@ -27,7 +34,7 @@ def test_polimorfizm_ve_kritik_esik():
 # Depo havuzu CRUD, filtreleme ve sipariş stok köprüsü metotlarını test eder
 def test_repository_crud_ve_stok_islemleri():
     repo = DepoRepository()
-    urun = StandartUrun("Mouse", "U-10", "SKU-10", "R1", "GENEL-A", "Elektronik", 25, "in_stock", 10)
+    urun = StandartUrun("Mouse", "U-10", "SKU-10", "R1", "GENEL-A", "Elektronik", 25, "in_stock", "karton_kutu", 10)
     repo.urun_ekle(urun)
 
     assert len(repo) == 1
@@ -108,6 +115,113 @@ def test_ek_depo_soyut_sinif_ve_yardimci_dogrulamalar():
         assert False
     except ValueError:
         pass
+
+
+# Stok durumlarının sınıf metodu ile sunulduğunu ve doğrulamada kullanıldığını test eder
+def test_gecerli_stok_durumlari_sinif_metodu():
+    assert StandartUrun.gecerli_stok_durumlari() == (
+        "in_stock",
+        "low_stock",
+        "out_of_stock",
+    )
+    try:
+        StandartUrun("Ürün", "U-5", "SKU-5", "R1", "GENEL-A", "Genel", 1, "reserved", "karton_kutu")
+        assert False
+    except GecersizVeriHatasi:
+        pass
+
+
+# İngilizce sınıf ve alan arayüzlerinin Türkçe uygulamayla uyumunu doğrular
+def test_ingilizce_sinif_ve_alan_arayuzleri():
+    assert StockItemBase.__name__ == "StockItemBase"
+    assert StandardItem.__name__ == "StandardItem"
+    assert FragileItem.__name__ == "FragileItem"
+    assert ColdChainItem.__name__ == "ColdChainItem"
+    assert issubclass(StandardItem, StockItemBase)
+    assert issubclass(FragileItem, StockItemBase)
+    assert issubclass(ColdChainItem, StockItemBase)
+    assert issubclass(HazardousItem, StockItemBase)
+    assert StandartUrun is StandardItem
+
+    urun = StandardItem(
+        "Klavye",
+        "U-EN-1",
+        "SKU-EN-1",
+        "R1",
+        "GENEL-A",
+        "Elektronik",
+        20,
+        "in_stock",
+        package_type="karton_kutu",
+        critical_threshold=10,
+    )
+    assert (urun.item_id, urun.name, urun.sku) == ("U-EN-1", "Klavye", "SKU-EN-1")
+    assert urun.location == "GENEL-A/R1"
+    assert urun.status == "in_stock"
+    assert urun.package_type == "karton_kutu"
+
+    urun.location = "GENEL-B/R2"
+    urun.quantity = 5
+    urun.package_type = "koruyucu_kutu"
+    assert (urun.bolum, urun.raf, urun.miktar) == ("GENEL-B", "R2", 5)
+    assert urun.status == "low_stock"
+    assert urun.paketleme_turu == "koruyucu_kutu"
+
+    hassas = FragileItem("Vazo", "U-EN-2", "SKU-EN-2", "R1", "HASSAS-A", "Dekor", 15, "in_stock", "yuksek")
+    hassas.protection_level = "orta"
+    assert hassas.kirilganlik_seviyesi == "orta"
+
+    soguk = ColdChainItem("Aşı", "U-EN-3", "SKU-EN-3", "R1", "SOGUK-A", "Medikal", 30, "in_stock", 4.0, "2027-01-15")
+    soguk.storage_temperature = 3.0
+    assert soguk.hedef_sicaklik == 3.0
+
+    sozluk_urunu = StandardItem.sozlukten_olustur({
+        "item_id": "U-EN-4",
+        "sku": "SKU-EN-4",
+        "name": "Fare",
+        "category": "Elektronik",
+        "quantity": 12,
+        "location": "GENEL-A/R3",
+        "status": "in_stock",
+        "package_type": "geri_donusturulebilir",
+        "critical_threshold": 8,
+    })
+    assert sozluk_urunu.package_type == "geri_donusturulebilir"
+    assert sozluk_urunu.critical_threshold == 8
+    assert sozluk_urunu.location == "GENEL-A/R3"
+
+    for urun_turu in (StandardItem, FragileItem, ColdChainItem, HazardousItem):
+        try:
+            urun_turu("Ürün", "U-EN-5", "SKU-EN-5", "R1", "GENEL-A", "Genel", 1, "in_stock")
+            assert False
+        except GecersizVeriHatasi:
+            pass
+
+
+# İngilizce alan adlarıyla girilen ürünün repository tarafından yüklendiğini doğrular
+def test_repository_ingilizce_urun_verisi_yukler():
+    repo = DepoRepository()
+    servis = DepoServisi(repo)
+    eklenen = servis.sozluklerden_toplu_yukle([
+        {
+            "type": "standard",
+            "item_id": "U-EN-6",
+            "sku": "SKU-EN-6",
+            "name": "Kulaklık",
+            "category": "Elektronik",
+            "quantity": 20,
+            "location": "GENEL-A/R1",
+            "status": "in_stock",
+            "package_type": "koruyucu_kutu",
+            "critical_threshold": 8,
+        }
+    ])
+
+    urun = repo.id_ile_bul("U-EN-6")
+    assert eklenen == 1
+    assert isinstance(urun, StandardItem)
+    assert urun.location == "GENEL-A/R1"
+    assert urun.package_type == "koruyucu_kutu"
 
 
 # Boş DepoRepository üzerinde geçerli filtre çağrılarının boş liste döndürmesini doğrular
@@ -318,7 +432,7 @@ def test_ek_servis_sayim_duzeltme_ve_doluluk_raporu_alanlari():
 def test_ek_ozel_istisna_hiyerarsisi():
     repo = DepoRepository()
     servis = DepoServisi(repo, varsayilan_raf_kapasitesi=10)
-    soguk = SogukZincirUrunu("Süt", "U-90", "SKU-90", "R1", "GENEL-A", "Gıda", 5, "in_stock")
+    soguk = SogukZincirUrunu("Süt", "U-90", "SKU-90", "R1", "GENEL-A", "Gıda", 5, "in_stock", 4.0, "2027-01-15")
     try:
         servis.urunu_depoya_yerlestir(soguk)
         assert False
@@ -326,7 +440,7 @@ def test_ek_ozel_istisna_hiyerarsisi():
         assert isinstance(hata, DepoHatasi)
         assert isinstance(hata, ValueError)
 
-    standart = StandartUrun("Kalem", "U-91", "SKU-91", "R1", "GENEL-A", "Kırtasiye", 15, "in_stock")
+    standart = StandartUrun("Kalem", "U-91", "SKU-91", "R1", "GENEL-A", "Kırtasiye", 15, "in_stock", "karton_kutu", 10)
     try:
         servis.urunu_depoya_yerlestir(standart)
         assert False
@@ -360,7 +474,7 @@ def test_sifir_ve_negatif_bolum_kapasitesi_reddedilir():
 def test_ayni_rafa_transfer_kapasiteyi_yeniden_asmaz():
     repo = DepoRepository()
     servis = DepoServisi(repo, varsayilan_raf_kapasitesi=30)
-    urun = StandartUrun("Kalem", "U-92", "SKU-92", "R1", "GENEL-A", "Kırtasiye", 30, "in_stock")
+    urun = StandartUrun("Kalem", "U-92", "SKU-92", "R1", "GENEL-A", "Kırtasiye", 30, "in_stock", "karton_kutu", 10)
     servis.urunu_depoya_yerlestir(urun)
 
     servis.raf_transferi_yap("U-92", "  genel-a  ", "  r1  ")
@@ -381,6 +495,7 @@ def test_soguk_urun_sozluk_yuklemede_skt_korunur():
             "bolum": "SOGUK-A",
             "kategori": "Gıda",
             "miktar": 10,
+            "stok_durumu": "in_stock",
             "hedef_sicaklik": 5,
             "son_kullanma_tarihi": "2027-01-15",
         }

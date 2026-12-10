@@ -3,7 +3,13 @@ from .exceptions import GecersizVeriHatasi, YetersizStokHatasi
 
 
 # Tüm depo ürün türleri için ortak özellikleri ve kuralları tanımlayan soyut taban sınıf
-class Depo(ABC):
+class StockItemBase(ABC):
+    GECERLI_STOK_DURUMLARI = ("in_stock", "low_stock", "out_of_stock")
+
+    # Ürün türü için geçerli stok durumlarını döndürür
+    @classmethod
+    def gecerli_stok_durumlari(cls):
+        return cls.GECERLI_STOK_DURUMLARI
 
     # Metin alanlarının boş olmamasını ve temizlenmesini sağlayan yardımcı metot
     @staticmethod
@@ -28,9 +34,50 @@ class Depo(ABC):
         self._bolum = self._metin_dogrula(bolum, "bolum")
         self._kategori = self._metin_dogrula(kategori, "kategori")
         self._miktar = self._sayi_dogrula(miktar, "miktar")
-        if stok_durumu not in ("in_stock", "low_stock", "out_of_stock"):
+        if stok_durumu not in self.gecerli_stok_durumlari():
             raise GecersizVeriHatasi("stok_durumu gecersiz.")
         self._stok_durumu = stok_durumu
+
+    # Ürünün İngilizce item_id alanını döndürür
+    @property
+    def item_id(self):
+        return self.urun_id
+
+    # Ürünün İngilizce name alanını döndürür
+    @property
+    def name(self):
+        return self.ad
+
+    # Stok miktarını İngilizce quantity alanı üzerinden yönetir
+    @property
+    def quantity(self):
+        return self.miktar
+
+    @quantity.setter
+    def quantity(self, yeni):
+        self.miktar = yeni
+
+    # Bölüm ve rafı İngilizce location alanında birlikte sunar
+    @property
+    def location(self):
+        return f"{self.bolum}/{self.raf}"
+
+    # Bölüm ve rafı bölüm/raf biçimindeki konumdan günceller
+    @location.setter
+    def location(self, yeni):
+        konum = self._metin_dogrula(yeni, "location")
+        if konum.count("/") != 1:
+            raise GecersizVeriHatasi("location 'bölüm/raf' biçiminde olmalıdır.")
+        bolum, raf = konum.split("/", 1)
+        bolum = self._metin_dogrula(bolum, "bolum")
+        raf = self._metin_dogrula(raf, "raf")
+        self.bolum = bolum
+        self.raf = raf
+
+    # Güncel stok durumunu İngilizce status alanında sunar
+    @property
+    def status(self):
+        return self.stok_durumu
 
     # Mevcut stok miktarını döndürür
     @property
@@ -133,16 +180,47 @@ class Depo(ABC):
     def sozlukten_olustur(cls, veri):
         if not isinstance(veri, dict):
             raise GecersizVeriHatasi("Veri bir sözlük (dict) olmalıdır.")
-        return cls(
-            ad=veri.get("ad"),
-            urun_id=veri.get("urun_id"),
-            sku=veri.get("sku"),
-            raf=veri.get("raf"),
-            bolum=veri.get("bolum"),
-            kategori=veri.get("kategori"),
-            miktar=veri.get("miktar", 0),
-            stok_durumu=veri.get("stok_durumu", "in_stock"),
-        )
+        konum = veri.get("location")
+        if konum is not None and ("bolum" not in veri or "raf" not in veri):
+            konum = cls._metin_dogrula(konum, "location")
+            if konum.count("/") != 1:
+                raise GecersizVeriHatasi("location 'bölüm/raf' biçiminde olmalıdır.")
+            bolum, raf = konum.split("/", 1)
+        else:
+            bolum = veri.get("bolum")
+            raf = veri.get("raf")
+        alanlar = {
+            "ad": veri.get("ad", veri.get("name")),
+            "urun_id": veri.get("urun_id", veri.get("item_id")),
+            "sku": veri.get("sku"),
+            "raf": raf,
+            "bolum": bolum,
+            "kategori": veri.get("kategori", veri.get("category")),
+            "miktar": veri.get("miktar", veri.get("quantity")),
+            "stok_durumu": veri.get("stok_durumu", veri.get("status")),
+        }
+        for alan in (
+            "paketleme_turu",
+            "kritik_esik",
+            "hedef_sicaklik",
+            "son_kullanma_tarihi",
+            "kirilganlik_seviyesi",
+            "tehlike_sinifi",
+            "havalandirma_gerekli",
+        ):
+            if alan in veri:
+                alanlar[alan] = veri[alan]
+        for ingilizce, turkce in (
+            ("package_type", "paketleme_turu"),
+            ("critical_threshold", "kritik_esik"),
+            ("storage_temperature", "hedef_sicaklik"),
+            ("protection_level", "kirilganlik_seviyesi"),
+            ("hazard_class", "tehlike_sinifi"),
+            ("ventilation_required", "havalandirma_gerekli"),
+        ):
+            if turkce not in alanlar and ingilizce in veri:
+                alanlar[turkce] = veri[ingilizce]
+        return cls(**alanlar)
 
     # Ürün bilgilerini okunabilir metin formatında döndürür
     def __str__(self):
@@ -153,3 +231,6 @@ class Depo(ABC):
         if not isinstance(diger, Depo):
             return False
         return self.urun_id == diger.urun_id
+
+
+Depo = StockItemBase

@@ -6,7 +6,7 @@ from .exceptions import (
     KapasiteAsimiHatasi,
     YetersizStokHatasi,
 )
-from .implementations import StandartUrun, SogukZincirUrunu, HassasUrun, TehlikeliMaddeUrunu
+from .implementations import StandardItem, ColdChainItem, FragileItem, HazardousItem
 
 
 # Depodaki ürün nesnelerini bellekte saklayan ve temel CRUD işlemlerini yöneten sınıf
@@ -93,7 +93,7 @@ class DepoRepository:
 
     # Stok durumuna göre ürünleri listeler
     def stok_durumuna_gore_filtrele(self, durum):
-        if durum not in ("in_stock", "low_stock", "out_of_stock"):
+        if durum not in Depo.gecerli_stok_durumlari():
             raise GecersizVeriHatasi("Geçersiz stok durumu")
         sonuc = []
         for urun_id in self._urunler:
@@ -251,11 +251,11 @@ class DepoServisi:
     # Ürünün tipine göre hedef depo bölümüne yerleştirilip yerleştirilemeyeceğini denetler
     def _bolum_uygunlugunu_dogrula(self, urun, hedef_bolum):
         temiz_bolum = Depo._metin_dogrula(hedef_bolum, "Bölüm").upper()
-        if isinstance(urun, SogukZincirUrunu) and not temiz_bolum.startswith("SOGUK"):
+        if isinstance(urun, ColdChainItem) and not temiz_bolum.startswith("SOGUK"):
             raise BolumUyumsuzluguHatasi("Soğuk zincir ürünleri yalnızca SOGUK bölümlerine yerleştirilebilir.")
-        if isinstance(urun, TehlikeliMaddeUrunu) and not temiz_bolum.startswith("TEHLIKE"):
+        if isinstance(urun, HazardousItem) and not temiz_bolum.startswith("TEHLIKE"):
             raise BolumUyumsuzluguHatasi("Tehlikeli maddeler yalnızca TEHLIKE bölümlerine yerleştirilebilir.")
-        if isinstance(urun, HassasUrun) and not temiz_bolum.startswith("HASSAS"):
+        if isinstance(urun, FragileItem) and not temiz_bolum.startswith("HASSAS"):
             raise BolumUyumsuzluguHatasi("Hassas ürünler yalnızca HASSAS bölümlerine yerleştirilebilir.")
 
     # Ürünü bölüm uyumu ve raf kapasitesi kurallarını denetleyerek depoya ekler
@@ -404,33 +404,23 @@ class DepoServisi:
         if not isinstance(kayit_listesi, (list, tuple)) or len(kayit_listesi) == 0:
             raise GecersizVeriHatasi("Kayıt listesi boş olmayan bir liste olmalıdır.")
         sinif_haritasi = {
-            "standart": StandartUrun,
-            "soguk": SogukZincirUrunu,
-            "hassas": HassasUrun,
-            "tehlikeli": TehlikeliMaddeUrunu,
+            "standart": StandardItem,
+            "standard": StandardItem,
+            "soguk": ColdChainItem,
+            "cold_chain": ColdChainItem,
+            "hassas": FragileItem,
+            "fragile": FragileItem,
+            "tehlikeli": HazardousItem,
+            "hazardous": HazardousItem,
         }
         eklenen_sayisi = 0
         for kayit in kayit_listesi:
-            if not isinstance(kayit, dict) or "tip" not in kayit:
-                raise GecersizVeriHatasi("Her kayıt 'tip' anahtarı içeren bir sözlük olmalıdır.")
-            tip = Depo._metin_dogrula(kayit["tip"], "Ürün tipi").lower()
+            if not isinstance(kayit, dict) or ("tip" not in kayit and "type" not in kayit):
+                raise GecersizVeriHatasi("Her kayıt ürün türü anahtarı içeren bir sözlük olmalıdır.")
+            tip = Depo._metin_dogrula(kayit.get("tip", kayit.get("type")), "Ürün tipi").lower()
             if tip not in sinif_haritasi:
                 raise GecersizVeriHatasi(f"Geçersiz ürün tipi: {tip}")
             urun = sinif_haritasi[tip].sozlukten_olustur(kayit)
-            if tip == "standart" and "kritik_esik" in kayit:
-                urun.kritik_esik = kayit["kritik_esik"]
-            elif tip == "soguk":
-                if "hedef_sicaklik" in kayit:
-                    urun.hedef_sicaklik = kayit["hedef_sicaklik"]
-                if "son_kullanma_tarihi" in kayit:
-                    urun.son_kullanma_tarihi = kayit["son_kullanma_tarihi"]
-            elif tip == "hassas" and "kirilganlik_seviyesi" in kayit:
-                urun.kirilganlik_seviyesi = kayit["kirilganlik_seviyesi"]
-            elif tip == "tehlikeli":
-                if "tehlike_sinifi" in kayit:
-                    urun.tehlike_sinifi = kayit["tehlike_sinifi"]
-                if "havalandirma_gerekli" in kayit:
-                    urun.havalandirma_gerekli = kayit["havalandirma_gerekli"]
             self.urunu_depoya_yerlestir(urun)
             eklenen_sayisi += 1
         return eklenen_sayisi
