@@ -31,6 +31,12 @@ class Gonderi(ABC):
   def siparis_no(self):
     return self._siparis_no
   @property
+  def alici_ad(self):
+    return self._alici_ad
+  @property
+  def varis_ili(self):
+    return self._varis_ili   
+  @property
   def durum(self):
    return self._durum
   @property
