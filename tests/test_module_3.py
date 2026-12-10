@@ -1,3 +1,23 @@
+import pytest
+from app.modules.module_3.implementations import (
+    StandartKargo,
+    KapidaOdemeliKargo,
+    EkspresKargo,
+    SogukZincirKargo,
+    KirilganKargo,
+)
+from app.modules.module_3.repository import KargoRepository
+from app.modules.module_3.service import KargoServisi
+from app.modules.module_3.exceptions import (
+    KargoHatasi,
+    DurumGecisHatasi,
+    FizikselLimitHatasi,
+    KayitBulunamadiHatasi,
+    BelgeVeKimlikHatasi,
+    MaliLimitHatasi,
+    YetersizAmbalajHatasi,
+    YasakliUrunHatasi,
+)
 def test_sinir_degerleri_ve_kapsulleme_detaylari():
     # Tam sınırda olan değerler hata vermemeli (30 kg, 40 desi, 120 cm, 10000 TL)
     sinir_kargo = StandartKargo(
