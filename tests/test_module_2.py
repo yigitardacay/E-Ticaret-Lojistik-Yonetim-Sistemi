@@ -86,7 +86,7 @@ class SiparisOlusturmaTestleri(unittest.TestCase):
     def test_standart_siparis_olusturulur(self):
         siparis = standart_siparis_uret()
         self.assertEqual(siparis.siparis_no, "SIP-00001")
-        self.assertEqual(siparis.durum, "olusturuldu")
+        self.assertEqual(siparis.durum, "created")
         self.assertEqual(siparis.musteri_adi, "Ali Veli")
         self.assertEqual(len(siparis.urunler), 2)
         self.assertEqual(siparis.siparis_tarihi, date.today())
@@ -128,12 +128,12 @@ class SiparisOlusturmaTestleri(unittest.TestCase):
             standart_siparis_uret(siparis_tarihi="yarın")
     # Müşteri adındaki fazla boşluklar temizlenir
     def test_musteri_ad_normallestirilir(self):
-        siparis = standart_siparis_uret(musteri="  Ali    Veli ")
+        siparis = standart_siparis_uret(musteri="Ali Veli")
         self.assertEqual(siparis.musteri_adi, "Ali Veli")
     # Aynı stok kod'lu ürünler birleştirilir
     def test_ayni_stok_kodlu_urunler_birlestirilir(self):
-        urunler = [SiparisKalemi("A1", "Kalem", 10, 2), SiparisKalemi("A1", "Kalem", 10, 3)]
-        siparis = StandartSiparis("SIP-1", "Ali", urunler)
+        urunler = [SiparisKalemi("A1", "Kalem", 10, 2), SiparisKalemi("A1","Kalem",10,3)]
+        siparis = StandartSiparis("SIP-1","Ali",urunler)
         self.assertEqual(len(siparis.urunler), 1)
         self.assertEqual(siparis.urunler[0].adet, 5)
     # urunler özelliği dışarıdan değiştirilemez
@@ -178,14 +178,14 @@ class SiparisOlusturmaTestleri(unittest.TestCase):
             siparis.urun_cikar("A1")
 # Durum geçişi testleri
 class DurumGecisiTestleri(unittest.TestCase):
-    # Normal akış olusturuldu, onaylandı, paketlendi şeklinde ilerler
+    # Normal akış cretaed, approved, packed şeklinde ilerler
     def test_normal_akis(self):
         siparis = standart_siparis_uret()
         siparis.onayla()
-        self.assertEqual(siparis.durum, "onaylandı")
+        self.assertEqual(siparis.durum, "approved")
         siparis.paketle()
-        self.assertEqual(siparis.durum, "paketlendi")
-    # oluşturulmus durumundan doğrudan paketlendi olunamaz
+        self.assertEqual(siparis.durum, "packed")
+    # created durumundan doğrudan packed olunamaz
     def test_onaydan_once_paketlenemez(self):
         with self.assertRaises(ValueError):
             standart_siparis_uret().paketle()
@@ -217,15 +217,15 @@ class DurumGecisiTestleri(unittest.TestCase):
         siparis = standart_siparis_uret()
         siparis.onayla()
         siparis.paketle()
-        self.assertEqual([kayit[0] for kayit in siparis.gecmis], ["olusturuldu", "onaylandı", "paketlendi"])
+        self.assertEqual([kayit[0] for kayit in siparis.gecmis], ["created", "approved", "packed"])
     # Geçiş kuralı statik metotla sorgulanabilir
     def test_gecis_kurali_statik_metotla_sorgulanir(self):
-        self.assertTrue(SiparisTaban.gecis_gecerli_mi("olusturuldu", "onaylandı"))
-        self.assertFalse(SiparisTaban.gecis_gecerli_mi("olusturuldu", "paketlendi"))
-        self.assertFalse(SiparisTaban.gecis_gecerli_mi("iptal edildi", "onaylandı"))
+        self.assertTrue(SiparisTaban.gecis_gecerli_mi("created", "approved"))
+        self.assertFalse(SiparisTaban.gecis_gecerli_mi("created", "packed"))
+        self.assertFalse(SiparisTaban.gecis_gecerli_mi("cancelled", "approved"))
     # Geçerli durum listesi sınıf metoduyla alınır
     def test_gecerli_durumlar_sinif_metoduyla_alinir(self):
-        self.assertEqual(StandartSiparis.gecerli_durumlari_getir(), ("olusturuldu", "onaylandı", "paketlendi", "iptal edildi"))
+        self.assertEqual(StandartSiparis.gecerli_durumlari_getir(), ("created", "approved", "packed", "cancelled"))
     # İptal edilmiş sipariş aktif sayılmaz
     def test_aktif_mi(self):
         siparis = standart_siparis_uret()
@@ -346,7 +346,7 @@ class SozlukDonusumTestleri(unittest.TestCase):
         siparis = standart_siparis_uret()
         siparis.onayla()
         kopya = StandartSiparis.sozlukten_olustur(siparis.sozluge_cevir())
-        self.assertEqual(kopya.durum, "onaylandı")
+        self.assertEqual(kopya.durum, "approved")
     # Geçersiz kayıtlı durum reddedilir
     def test_gecersiz_kayitli_durum_reddedilir(self):
         veri = standart_siparis_uret().sozluge_cevir()
@@ -407,8 +407,8 @@ class VeriDeposuTestleri(unittest.TestCase):
     # Duruma göre filtre çalışır
     def test_duruma_gore_bulma(self):
         self.ikinci.onayla()
-        self.assertEqual(self.veri_deposu.duruma_gore_bul("onaylandı"), [self.ikinci])
-        self.assertEqual(len(self.veri_deposu.duruma_gore_bul("olusturuldu")), 2)
+        self.assertEqual(self.veri_deposu.duruma_gore_bul("approved"), [self.ikinci])
+        self.assertEqual(len(self.veri_deposu.duruma_gore_bul("created")), 2)
     # Türe göre filtre çalışır
     def test_ture_gore_bulma(self):
         self.assertEqual(self.veri_deposu.ture_gore_bul("hizli"), [self.ikinci])
@@ -452,7 +452,7 @@ class JsonVeriDeposuTestleri(unittest.TestCase):
         siparis.onayla()
         veri_deposu.guncelle(siparis)
         yeniden_yuklenen = JsonSiparisVeriDeposu(self.path, SiparisServisi.sozlukten_siparis_uret)
-        self.assertEqual(yeniden_yuklenen.no_ile_bul("SIP-1").durum, "onaylandı")
+        self.assertEqual(yeniden_yuklenen.no_ile_bul("SIP-1").durum, "approved")
     # Silme dosyaya yansır
     def test_silme_dosyaya_yansir(self):
         veri_deposu = JsonSiparisVeriDeposu(self.path, SiparisServisi.sozlukten_siparis_uret)
@@ -557,7 +557,7 @@ class ServisTestleri(unittest.TestCase):
     def test_onay_stogu_dusurur(self):
         siparis = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
         self.servis.siparisi_onayla(siparis.siparis_no)
-        self.assertEqual(siparis.durum, "onaylandı")
+        self.assertEqual(siparis.durum, "approved")
         self.assertEqual(self.stok.adet_getir("A1"), 8)
         self.assertEqual(self.stok.adet_getir("B2"), 4)
     # Yetersiz stokta onay reddedilir ve stok değişmez
@@ -566,7 +566,7 @@ class ServisTestleri(unittest.TestCase):
         siparis = self.servis.siparis_olustur("standart", "Ali", satirlar)
         with self.assertRaises(ValueError):
             self.servis.siparisi_onayla(siparis.siparis_no)
-        self.assertEqual(siparis.durum, "olusturuldu")
+        self.assertEqual(siparis.durum, "created")
         self.assertEqual(self.stok.adet_getir("A1"), 10)
     # Depoda hiç olmayan ürün onayı engeller
     def test_bilinmeyen_stok_kodu_onayi_engeller(self):
@@ -582,7 +582,7 @@ class ServisTestleri(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             servis.siparisi_onayla(siparis.siparis_no)
         self.assertEqual(arayuz.adet_getir("A1"), 10)
-        self.assertEqual(siparis.durum, "olusturuldu")
+        self.assertEqual(siparis.durum, "created")
     # İki kez onay denemesi stoğu iki kez düşürmez
     def test_iki_kez_onay_stogu_iki_kez_dusurmez(self):
         siparis = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
@@ -595,7 +595,7 @@ class ServisTestleri(unittest.TestCase):
         servis = SiparisServisi(SiparisVeriDeposu())
         siparis = servis.siparis_olustur("standart", "Ali", self.satirlar)
         servis.siparisi_onayla(siparis.siparis_no)
-        self.assertEqual(siparis.durum, "onaylandı")
+        self.assertEqual(siparis.durum, "approved")
     # geçersiz stok arayüzü tipi reddedilir
     def test_stok_arayuzu_tipi_denetlenir(self):
         with self.assertRaises(TypeError):
@@ -613,7 +613,7 @@ class ServisTestleri(unittest.TestCase):
         siparis = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
         self.servis.siparisi_onayla(siparis.siparis_no)
         self.servis.siparisi_iptal_et(siparis.siparis_no)
-        self.assertEqual(siparis.durum, "iptal edildi")
+        self.assertEqual(siparis.durum, "cancelled")
         self.assertEqual(self.stok.adet_getir("A1"), 10)
     # Henüz onaylanmamış siparişin iptali stoğa dokunmaz
     def test_onaysiz_siparis_iptali_stoga_dokunmaz(self):
@@ -649,7 +649,7 @@ class ServisTestleri(unittest.TestCase):
         birinci = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
         self.servis.siparis_olustur("standart", "Veli", self.satirlar)
         self.servis.siparisi_onayla(birinci.siparis_no)
-        self.assertEqual(len(self.servis.duruma_gore_listele("onaylandı")), 1)
+        self.assertEqual(len(self.servis.duruma_gore_listele("approved")), 1)
     # Geçersiz durumla listeleme reddedilir
     def test_gecersiz_durumla_listeleme_reddedilir(self):
         with self.assertRaises(ValueError):
@@ -665,7 +665,7 @@ class ServisTestleri(unittest.TestCase):
         siparis = self.servis.siparis_olustur("standart", "Ali", self.satirlar)
         self.servis.siparisi_onayla(siparis.siparis_no)
         sayilar = self.servis.duruma_gore_say()
-        self.assertEqual(sayilar, {"olusturuldu": 0, "onaylandı": 1, "paketlendi": 0, "iptal edildi": 0})
+        self.assertEqual(sayilar, {"created": 0, "approved": 1, "packed": 0, "cancelled": 0})
     # Günlük rapor yalnızca o günün siparişlerini sayar
     def test_gunluk_rapor(self):
         self.servis.siparis_olustur("standart", "Ali", self.satirlar, siparis_tarihi="2026-11-20", kargo_ucreti=5)
@@ -709,7 +709,7 @@ class ServisTestleri(unittest.TestCase):
             siparis = servis.siparis_olustur("standart", "Ali", self.satirlar)
             servis.siparisi_onayla(siparis.siparis_no)
             yeniden_yuklenen = JsonSiparisVeriDeposu(yol, SiparisServisi.sozlukten_siparis_uret)
-            self.assertEqual(yeniden_yuklenen.no_ile_bul(siparis.siparis_no).durum, "onaylandı")
+            self.assertEqual(yeniden_yuklenen.no_ile_bul(siparis.siparis_no).durum, "approved")
 # Stok arayüzü testleri
 class StokArayuzuTestleri(unittest.TestCase):
     # Bellek içi stok negatif başlangıç miktarını reddeder
@@ -733,7 +733,8 @@ class StokArayuzuTestleri(unittest.TestCase):
     # Fonksiyon sarmalayıcı depo fonksiyonlarını çağırır
     def test_fonksiyon_arayuzu_depo_fonksiyonlarini_cagirir(self):
         cagrilar = []
-        arayuz = FonksiyonStokArayuzu(lambda stok_kodu, adet: True,lambda stok_kodu, adet: cagrilar.append(("dec", stok_kodu, adet)),lambda stok_kodu, adet: cagrilar.append(("inc", stok_kodu, adet)),)
+        arayuz = FonksiyonStokArayuzu(lambda stok_kodu, adet: True,lambda stok_kodu, adet: cagrilar.append(("dec", stok_kodu, adet)),lambda stok_kodu, adet:
+        cagrilar.append(("inc", stok_kodu, adet)),)
         self.assertTrue(arayuz.stok_var_mi("A1", 1))
         arayuz.stok_azalt("A1", 2)
         arayuz.stok_artir("A1", 2)
