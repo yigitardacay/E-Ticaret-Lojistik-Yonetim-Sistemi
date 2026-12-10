@@ -73,7 +73,7 @@ class KargoRepository:
         hedef = aranan_metin.strip().lower()
         sonuc = []
         for gonderi in self._kayitlar.values():
-            if hedef in gonderi.alici_ad.lower():
+            if hedef in gonderi.alici_adi.lower():
                 sonuc.append(gonderi)
         return sonuc
 
