@@ -1,5 +1,8 @@
+# Soyut temel sınıf (ABC) ve soyut metot tanımlamaları için gerekli modül
 from abc import ABC,abstractmethod
+# Taşıma limitleri, yasaklı ürünler ve geçerli durum listesini içeren sabit sınıfı
 from .constants import TasimaLimitleri
+# Kargo işlemleri sırasında fırlatılacak özel hata (istisna) sınıfları
 from .exceptions import (BelgeVeKimlikHatasi,DurumGecisHatasi,FizikselLimitHatasi,MaliLimitHatasi,YasakliUrunHatasi)
 
 class Gonderi(ABC):
