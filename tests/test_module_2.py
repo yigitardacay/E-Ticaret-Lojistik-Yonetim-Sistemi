@@ -676,9 +676,9 @@ class ServisTestleri(unittest.TestCase):
         rapor = self.servis.gunluk_rapor_uret("2026-11-20")
         self.assertEqual(rapor["order_count"], 3)
         self.assertEqual(rapor["cancelled_count"], 1)
-        self.assertEqual(rapor["ciro"], 110.0)
+        self.assertEqual(rapor["total_revenue"], 110.0)
         self.assertEqual(rapor["average_order_amount"], 55.0)
-        self.assertEqual(rapor["tur_sayilari"], {"standart": 2, "hizli": 1})
+        self.assertEqual(rapor["type_counts"], {"standart": 2, "hizli": 1})
     # Siparişsiz günün raporu sıfırlarla döner
     def test_siparissiz_gun_raporu_sifir_doner(self):
         rapor = self.servis.gunluk_rapor_uret("2020-01-01")
