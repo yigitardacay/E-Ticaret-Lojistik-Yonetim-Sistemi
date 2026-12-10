@@ -1,5 +1,8 @@
+# Soyut temel sınıf (ABC) ve soyut metot tanımlamaları için gerekli modül
 from abc import ABC,abstractmethod
+# Taşıma limitleri, yasaklı ürünler ve geçerli durum listesini içeren sabit sınıfı
 from .constants import TasimaLimitleri
+# Kargo işlemleri sırasında fırlatılacak özel hata (istisna) sınıfları
 from .exceptions import (BelgeVeKimlikHatasi,DurumGecisHatasi,FizikselLimitHatasi,MaliLimitHatasi,YasakliUrunHatasi)
 
 class Gonderi(ABC):
@@ -28,15 +31,6 @@ class Gonderi(ABC):
   def siparis_no(self):
     return self._siparis_no
   @property
-  def gonderici_tipi(self):
-    return self._gonderici_tipi
-  @property
-  def alici_ad(self):
-    return self._alici_ad
-  @property
-  def varis_ili(self):
-    return self._varis_ili
-  @property
   def durum(self):
    return self._durum
   @property
@@ -58,7 +52,7 @@ class Gonderi(ABC):
     if deger<0:
       raise MaliLimitHatasi("Beyan değeri negatif olamaz.", self.takip_no)
     if deger>TasimaLimitleri.MAX_BEYAN_DEGERI_TL:
-      raise MaliLimitHatasi(f"Beyan değeri {TasimaLimitleri.MAX_BEYAN_DEGERI_TL} TL'den fazla olamaz.",self.takip_no)
+      raise ValueError(f"Beyan değeri {TasimaLimitleri.MAX_BEYAN_DEGERI_TL} TL'den fazla olamaz.",self.takip_no)
     self._beyan_degeri_tl = deger
   @property
   def icerik_kategorisi(self):
@@ -162,6 +156,10 @@ class Gonderi(ABC):
   @abstractmethod
   def kabul_sartlarini_denetle(self):
      pass
+  @abstractmethod
+  def teslimat_suresi_saat(self):
+     pass
+   
   @abstractmethod
   def teslimat_suresi_saat(self):
      pass
