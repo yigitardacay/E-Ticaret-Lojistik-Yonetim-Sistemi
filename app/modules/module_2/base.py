@@ -83,8 +83,8 @@ class StokArayuzuTaban(ABC):
     # Tüm sipariş türlerinin ortak soyut atası
 class SiparisTaban(ABC):
     TESLIMAT_GUNU = 1
-    GECERLI_DURUMLAR = ("olusturuldu", "onaylandı", "paketlendi", "iptal edildi")
-    GECISLER = {"olusturuldu": ("onaylandı", "iptal edildi"),"onaylandı": ("paketlendi", "iptal edildi"),"paketlendi": ("iptal edildi",),"iptal edildi": (),}
+    GECERLI_DURUMLAR = ("created", "approved", "packed", "cancelled")
+    GECISLER = {"created": ("approved", "cancelled"),"approved": ("packed", "cancelled"),"packed": ("cancelled",),"cancelled": (),}
     # Siparişi doğrulayarak oluşturur
     def __init__(self, siparis_no, musteri_adi, urunler, siparis_tarihi=None, kargo_ucreti=0.0):
         if not isinstance(siparis_no, str) or not siparis_no.strip():
@@ -92,8 +92,8 @@ class SiparisTaban(ABC):
         self._siparis_no = siparis_no.strip()
         self.musteri_adi = musteri_adi
         self._urunler = []
-        self._durum = "olusturuldu"
-        self._gecmis = [("olusturuldu", datetime.now())]
+        self._durum = "created"
+        self._gecmis = [("created", datetime.now())]
         self.siparis_tarihi = siparis_tarihi if siparis_tarihi is not None else date.today()
         self.kargo_ucreti = kargo_ucreti
         self._urunleri_ayarla(urunler)
@@ -196,33 +196,33 @@ class SiparisTaban(ABC):
                 self._urunler[sira] = birlesmis
                 return
         self._urunler.append(kalem)
-    # Yalnızca olusturuldu durumundaki siparişe ürün ekler
+    # Yalnızca created durumundaki siparişe ürün ekler
     def urun_ekle(self, kalem):
-        if self._durum != "olusturuldu":
-            raise ValueError("Yalnızca olusutruldu durumundaki siparişe ürün eklenebilir.")
+        if self._durum != "created":
+            raise ValueError("Yalnızca created durumundaki siparişe ürün eklenebilir.")
         self._urunu_birlestir(kalem)
-    # Yalnızca olusturuldu durumundaki siparişten ürün çıkarır
+    # Yalnızca created durumundaki siparişten ürün çıkarır
     def urun_cikar(self, stok_kodu):
-        if self._durum != "olusturuldu":
-            raise ValueError("Yalnızca olusturuldu durumundaki siparişten ürün çıkarılabilir.")
+        if self._durum != "created":
+            raise ValueError("Yalnızca created durumundaki siparişten ürün çıkarılabilir.")
         kalan = [kalem for kalem in self._urunler if kalem.stok_kodu != stok_kodu]
         if len(kalan) == len(self._urunler):
-            raise ValueError(f"Siparişte {stok_kodu} stok kod'lu ürün yok.")
+            raise ValueError(f"Siparişte {stok_kodu} stok kodlu ürün yok.")
         if not kalan:
             raise ValueError("Siparişteki son ürün çıkarılamaz.")
         self._urunler = kalan
     # Siparişi onaylar
     def onayla(self):
-        self.durum = "onaylandı"
+        self.durum = "created"
     # Siparişi paketlenmiş yapar
     def paketle(self):
-        self.durum = "paketlendi"
+        self.durum = "packed"
     # Siparişi iptal eder
     def iptal_et(self):
-        self.durum = "iptal edildi"
+        self.durum = "cancelled"
     # Sipariş iptal edilmediyse True döner
     def aktif_mi(self):
-        return self._durum != "iptal edildi"
+        return self._durum != "cancelled"
     # Siparişi tek satırlık özet metne çevirir
     def ozet_yaz(self):
         return (f"[{self.siparis_turu_getir()}] {self._siparis_no} - {self._musteri_adi} | " f"{len(self._urunler)} kalem | toplam: {self.toplam_hesapla():.2f} TL | "
@@ -230,7 +230,8 @@ class SiparisTaban(ABC):
     # Siparişi sözlüğe çevirir
     def sozluge_cevir(self):
         veri = {"siparis_turu": self.siparis_turu_getir(),"siparis_no": self._siparis_no,"musteri_adi": self._musteri_adi,"urunler": [kalem.sozluge_cevir() 
-            for kalem in self._urunler],"siparis_tarihi": self._siparis_tarihi.isoformat(),"durum": self._durum,"kargo_ucreti": self._kargo_ucreti,}
+            for kalem in self._urunler],"siparis_tarihi": self._siparis_tarihi.isoformat(),"durum": self._durum,"kargo_ucreti":
+                self._kargo_ucreti,"gecmis": [[durum, zaman.isoformat()] for durum, zaman in self._gecmis],}
         veri = {**veri, **self._ek_alanlar()}
         return veri
     # Geçerli durum adlarını verir
@@ -253,7 +254,7 @@ class SiparisTaban(ABC):
                 **cls._ek_alanlari_sozlukten_oku(veri))
         except KeyError as hata:
             raise ValueError(f"Eksik alan: {hata}") from hata
-        kayitli_durum = veri.get("durum", "olusturuldu")
+        kayitli_durum = veri.get("durum", "created")
         if kayitli_durum not in cls.GECERLI_DURUMLAR:
             raise ValueError(f"Geçersiz durum: {kayitli_durum}")
         siparis._durum = kayitli_durum
