@@ -213,7 +213,7 @@ class SiparisTaban(ABC):
         self._urunler = kalan
     # Siparişi onaylar
     def onayla(self):
-        self.durum = "created"
+        self.durum = "approved"
     # Siparişi paketlenmiş yapar
     def paketle(self):
         self.durum = "packed"
