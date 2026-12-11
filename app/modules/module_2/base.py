@@ -1,6 +1,6 @@
+import math
 from abc import ABC, abstractmethod
-from datetime import date
-from datetime import datetime
+from datetime import date, datetime
 # Siparişteki tek bir ürün satırını temsil eder
 class SiparisKalemi:
     # Ürün satırını doğrulayarak oluşturur
@@ -114,7 +114,7 @@ class SiparisTaban(ABC):
     # Ürün satırlarının değiştirilemez kopyasını verir
     @property
     def urunler(self):
-        return tuple(self._urunler)
+        return tuple(SiparisKalemi(k.stok_kodu, k.ad, k.birim_fiyat, k.adet) for k in self._urunler)
     # Sipariş tarihini döndürür
     @property
     def siparis_tarihi(self):
@@ -195,7 +195,7 @@ class SiparisTaban(ABC):
                 birlesmis = SiparisKalemi(mevcut.stok_kodu, mevcut.ad, mevcut.birim_fiyat, mevcut.adet + kalem.adet)
                 self._urunler[sira] = birlesmis
                 return
-        self._urunler.append(kalem)
+            self._urunler.append(SiparisKalemi(kalem.stok_kodu, kalem.ad, kalem.birim_fiyat, kalem.adet))
     # Yalnızca created durumundaki siparişe ürün ekler
     def urun_ekle(self, kalem):
         if self._durum != "created":
@@ -248,6 +248,8 @@ class SiparisTaban(ABC):
         if not isinstance(veri, dict):
             raise ValueError("Sipariş verisi sözlük olmalıdır.")
         try:
+            if not isinstance(veri["urunler"], (list, tuple)):
+                raise ValueError("Ürünler liste olmalıdır.")
             urunler = [SiparisKalemi.sozlukten_olustur(satir) for satir in veri["urunler"]]
             siparis = cls(siparis_no=veri["siparis_no"],musteri_adi=veri["musteri_adi"],urunler=urunler,siparis_tarihi=veri.get("siparis_tarihi"),
                 kargo_ucreti=veri.get("kargo_ucreti", 0.0),
@@ -259,12 +261,16 @@ class SiparisTaban(ABC):
             raise ValueError(f"Geçersiz durum: {kayitli_durum}")
         siparis._durum = kayitli_durum
         siparis._gecmis = cls._gecmisi_sozlukten_oku(veri.get("gecmis"), kayitli_durum)
+        if siparis._gecmis[-1][0] != kayitli_durum:
+            raise ValueError("Durum geçmişi kayıtlı durumla tutarsız.")
         return siparis
     # Sayısal değerin geçerli olduğunu denetler
     @staticmethod
     def tutar_dogrula(deger, alan_adi, sifira_izin_ver=True):
         if isinstance(deger, bool) or not isinstance(deger, (int, float)):
             raise ValueError(f"{alan_adi} sayısal olmalıdır.")
+        if not math.isfinite(deger):
+            raise ValueError(f"{alan_adi} sonlu bir sayı olmalıdır.")
         if deger < 0 or (deger == 0 and not sifira_izin_ver):
             raise ValueError(f"{alan_adi} geçersiz: {deger}")
         return float(deger)
