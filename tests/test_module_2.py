@@ -751,6 +751,78 @@ class StokArayuzuTestleri(unittest.TestCase):
     def test_gecersiz_numara_reddedilir(self):
         with self.assertRaises(ValueError):
             SiparisTaban.siparis_no_uret(0)
+# Düzeltilen açıklar için ek testler
+class DuzeltmeTestleri(unittest.TestCase):
+    # Sonsuz ve sayı olmayan tutarlar reddedilir
+    def test_nan_ve_inf_tutar_reddedilir(self):
+        for deger in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                SiparisKalemi("A1", "Kalem", deger, 1)
+            with self.assertRaises(ValueError):
+                standart_siparis_uret(kargo_ucreti=deger)
+    # Dışarıdan kalem değiştirmek siparişi etkilemez
+    def test_urunler_kopya_doner(self):
+        siparis = standart_siparis_uret()
+        siparis.urunler[0].adet = 99
+        self.assertEqual(siparis.urunler[0].adet, 2)
+    # Verilen kalem nesnesi sonradan değiştirilirse sipariş etkilenmez
+    def test_verilen_kalem_siparisle_paylasilmaz(self):
+        kalem = SiparisKalemi("Z9", "Silgi", 5, 1)
+        siparis = StandartSiparis("SIP-00009", "Ali", [kalem])
+        kalem.adet = 50
+        self.assertEqual(siparis.urunler[0].adet, 1)
+    # Onaylı siparişte kalem oynatılsa da iptal doğru miktarı iade eder
+    def test_iptal_dogru_miktari_iade_eder(self):
+        stok = BellekStokArayuzu({"A1": 10, "B2": 5})
+        servis = SiparisServisi(SiparisVeriDeposu(), stok)
+        siparis = servis.siparis_olustur("standart", "Ali", URUN_SATIRLARI)
+        servis.siparisi_onayla(siparis.siparis_no)
+        siparis.urunler[0].adet = 9
+        servis.siparisi_iptal_et(siparis.siparis_no)
+        self.assertEqual(stok.adet_getir("A1"), 10)
+    # Stok arayüzü geçersiz miktarı reddeder
+    def test_stok_arayuzu_gecersiz_miktari_reddeder(self):
+        stok = BellekStokArayuzu(BASLANGIC_STOKU)
+        for islem in (stok.stok_artir, stok.stok_azalt, stok.stok_var_mi):
+            for deger in (-5, 0, 1.5, True):
+                with self.assertRaises(ValueError):
+                    islem("A1", deger)
+    # Geçmişi durumla tutarsız kayıt reddedilir
+    def test_tutarsiz_gecmis_reddedilir(self):
+        veri = standart_siparis_uret().sozluge_cevir()
+        veri["durum"] = "packed"
+        with self.assertRaises(ValueError):
+            StandartSiparis.sozlukten_olustur(veri)
+    # Ürünleri liste olmayan kayıt ValueError verir
+    def test_urunler_liste_degilse_valueerror(self):
+        veri = standart_siparis_uret().sozluge_cevir()
+        veri["urunler"] = None
+        with self.assertRaises(ValueError):
+            StandartSiparis.sozlukten_olustur(veri)
+    # Geçersiz veri deposu servis kurulurken reddedilir
+    def test_gecersiz_veri_deposu_reddedilir(self):
+        with self.assertRaises(TypeError):
+            SiparisServisi(None)
+    # Dosyaya yazılamazsa json deposu belleği geri alır
+    def test_json_yazma_hatasinda_bellek_geri_alinir(self):
+        veri_deposu = JsonSiparisVeriDeposu(os.path.join(tempfile.gettempdir(), "yok_klasor_xyz", "s.json"), SiparisServisi.sozlukten_siparis_uret)
+        with self.assertRaises(OSError):
+            veri_deposu.ekle(standart_siparis_uret())
+        self.assertEqual(veri_deposu.say(), 0)
+    # Depo güncellemesi başarısızsa onay stok ve durumu geri alır
+    def test_onay_depo_hatasinda_geri_alinir(self):
+        # Güncellemesi başarısız olan sahte veri deposu
+        class BozukDepo(SiparisVeriDeposu):
+            # Güncellemeyi her zaman başarısız yapar
+            def guncelle(self, siparis):
+                raise OSError("disk")
+        stok = BellekStokArayuzu(BASLANGIC_STOKU)
+        servis = SiparisServisi(BozukDepo(), stok)
+        siparis = servis.siparis_olustur("standart", "Ali", URUN_SATIRLARI)
+        with self.assertRaises(OSError):
+            servis.siparisi_onayla(siparis.siparis_no)
+        self.assertEqual(stok.adet_getir("A1"), 10)
+        self.assertEqual(siparis.durum, "created")
 if __name__ == "__main__":
     unittest.main()
 
