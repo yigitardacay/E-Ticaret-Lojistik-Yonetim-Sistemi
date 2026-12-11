@@ -195,7 +195,7 @@ class SiparisTaban(ABC):
                 birlesmis = SiparisKalemi(mevcut.stok_kodu, mevcut.ad, mevcut.birim_fiyat, mevcut.adet + kalem.adet)
                 self._urunler[sira] = birlesmis
                 return
-            self._urunler.append(SiparisKalemi(kalem.stok_kodu, kalem.ad, kalem.birim_fiyat, kalem.adet))
+        self._urunler.append(SiparisKalemi(kalem.stok_kodu, kalem.ad, kalem.birim_fiyat, kalem.adet))
     # Yalnızca created durumundaki siparişe ürün ekler
     def urun_ekle(self, kalem):
         if self._durum != "created":

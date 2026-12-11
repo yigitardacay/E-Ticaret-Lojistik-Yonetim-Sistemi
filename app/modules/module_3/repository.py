@@ -1,4 +1,4 @@
-from .exceptions import KargoHatasi, KayitBulunamadiHatasi
+﻿from .exceptions import KargoHatasi, KayitBulunamadiHatasi
 
 
 class KargoRepository:
@@ -7,13 +7,13 @@ class KargoRepository:
 
     def ekle(self, gonderi):
         if gonderi.takip_no in self._kayitlar:
-            raise KargoHatasi("Bu takip numarası zaten kayıtlı.", gonderi.takip_no)
+            raise KargoHatasi("Bu takip numarasÄ± zaten kayÄ±tlÄ±.", gonderi.takip_no)
         self._kayitlar[gonderi.takip_no] = gonderi
 
     def bul(self, takip_no):
         temiz = takip_no.strip().upper()
         if temiz not in self._kayitlar:
-            raise KayitBulunamadiHatasi("Kargo kaydı bulunamadı.", temiz)
+            raise KayitBulunamadiHatasi("Kargo kaydÄ± bulunamadÄ±.", temiz)
         return self._kayitlar[temiz]
 
     def var_mi(self, takip_no):
@@ -73,7 +73,7 @@ class KargoRepository:
         hedef = aranan_metin.strip().lower()
         sonuc = []
         for gonderi in self._kayitlar.values():
-            if hedef in gonderi.alici_adi.lower():
+            if hedef in gonderi.alici_ad.lower():
                 sonuc.append(gonderi)
         return sonuc
 
@@ -116,8 +116,9 @@ class KargoRepository:
     def sil(self, takip_no):
         temiz = takip_no.strip().upper()
         if temiz not in self._kayitlar:
-            raise KayitBulunamadiHatasi("Silinecek kargo bulunamadı.", temiz)
+            raise KayitBulunamadiHatasi("Silinecek kargo bulunamadÄ±.", temiz)
         del self._kayitlar[temiz]
 
     def tumunu_temizle(self):
         self._kayitlar.clear()
+

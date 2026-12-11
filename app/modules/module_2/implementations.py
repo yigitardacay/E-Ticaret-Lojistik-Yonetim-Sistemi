@@ -1,4 +1,4 @@
-from datetime import date
+﻿from datetime import date
 from .base import SiparisKalemi, SiparisTaban, StokArayuzuTaban
 # Standart teslimatlı sipariş türünü oluşturur
 class StandartSiparis(SiparisTaban):
@@ -139,7 +139,7 @@ class BellekStokArayuzu(StokArayuzuTaban):
             raise ValueError("Miktar pozitif tam sayı olmalıdır.")
     # Yeterli stok olup olmadığını söyler
     def stok_var_mi(self, stok_kodu, adet):
-         self._miktar_dogrula(adet)
+        self._miktar_dogrula(adet)
         return self._stok.get(stok_kodu, 0) >= adet
     # Stoktan düşer, yetmezse hata verir
     def stok_azalt(self, stok_kodu, adet):
@@ -272,8 +272,6 @@ class SiparisServisi:
         return siparis
     # Stoğu kontrol edip düşürerek siparişi onaylar
     def siparisi_onayla(self, siparis_no):
-        # Stoğu kontrol edip düşürerek siparişi onaylar
-    def siparisi_onayla(self, siparis_no):
         siparis = self.siparis_getir(siparis_no)
         self._gecisi_denetle(siparis, "approved")
         onceki_durum, onceki_gecmis = siparis.durum, siparis.gecmis
@@ -349,3 +347,4 @@ class SiparisServisi:
         return {"date": gun.isoformat(),"order_count": len(siparisler),"cancelled_count": durum_sayilari["cancelled"],
                 "total_revenue": ciro,"average_order_amount": ortalama,
             "status_counts": durum_sayilari,"type_counts": tur_sayilari,}
+

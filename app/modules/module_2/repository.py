@@ -123,7 +123,7 @@ class JsonSiparisVeriDeposu(SiparisVeriDeposu):
             raise
     # Tüm kayıtları siler ve dosyayı günceller
     def temizle(self):
-         onceki = self._siparisler
+        onceki = self._siparisler
         super().temizle()
         try:
             self.kaydet()

@@ -1,4 +1,4 @@
-from .constants import TasimaLimitleri
+﻿from .constants import TasimaLimitleri
 from .exceptions import DurumGecisHatasi, KargoHatasi
 
 
@@ -7,14 +7,14 @@ class KargoServisi:
         self._repo = repository
 
     def kargo_kabul_et(self, gonderi):
-        # Çok Biçimlilik 1: Her alt sınıf kendi kabul şartını kontrol eder
+        # Ã‡ok BiÃ§imlilik 1: Her alt sÄ±nÄ±f kendi kabul ÅŸartÄ±nÄ± kontrol eder
         gonderi.kabul_sartlarini_denetle()
-        gonderi.durum_degistir("SUBEDE_KABUL", "Şube kabulü yapıldı.")
+        gonderi.durum_degistir("SUBEDE_KABUL", "Åube kabulÃ¼ yapÄ±ldÄ±.")
         self._repo.ekle(gonderi)
         return gonderi
 
     def toplam_ucret_hesapla(self):
-        # Çok Biçimlilik 2: Her alt sınıf kendi ucret_hesapla metodunu çalıştırır
+        # Ã‡ok BiÃ§imlilik 2: Her alt sÄ±nÄ±f kendi ucret_hesapla metodunu Ã§alÄ±ÅŸtÄ±rÄ±r
         toplam = 0.0
         tum_kargolar = self._repo.hepsini_getir()
         for gonderi in tum_kargolar:
@@ -22,7 +22,7 @@ class KargoServisi:
         return round(toplam, 2)
 
     def ortalama_teslimat_suresi(self):
-        # Çok Biçimlilik 3: Her alt sınıf kendi teslimat_suresi_saat değerini döner
+        # Ã‡ok BiÃ§imlilik 3: Her alt sÄ±nÄ±f kendi teslimat_suresi_saat deÄŸerini dÃ¶ner
         tum_kargolar = self._repo.hepsini_getir()
         if len(tum_kargolar) == 0:
             return 0.0
@@ -40,7 +40,7 @@ class KargoServisi:
 
     def toplu_durum_guncelle(self, takip_no_listesi, yeni_durum, aciklama=""):
         if not isinstance(takip_no_listesi, (list, tuple)) or len(takip_no_listesi) == 0:
-            raise KargoHatasi("Takip numaraları boş olmayan liste veya demet olmalıdır.")
+            raise KargoHatasi("Takip numaralarÄ± boÅŸ olmayan liste veya demet olmalÄ±dÄ±r.")
 
         guncellenenler = []
         for takip_no in takip_no_listesi:
@@ -50,9 +50,9 @@ class KargoServisi:
 
     def kurye_zimmetle(self, takip_no_listesi, kurye_ad):
         if not isinstance(takip_no_listesi, (list, tuple)):
-            raise KargoHatasi("Takip numaraları liste veya demet olmalıdır.")
+            raise KargoHatasi("Takip numaralarÄ± liste veya demet olmalÄ±dÄ±r.")
         if not isinstance(kurye_ad, str) or not kurye_ad.strip():
-            raise KargoHatasi("Kurye adı boş olamaz.")
+            raise KargoHatasi("Kurye adÄ± boÅŸ olamaz.")
 
         zimmetlenen = []
         for takip_no in takip_no_listesi:
@@ -91,7 +91,7 @@ class KargoServisi:
     def hasar_tutanagi_ac(self, takip_no, aciklama):
         gonderi = self._repo.bul(takip_no)
         if gonderi.durum == "TESLIM_EDILDI":
-            raise DurumGecisHatasi("Teslim edilmiş kargoya hasar tutanağı açılamaz.", takip_no)
+            raise DurumGecisHatasi("Teslim edilmiÅŸ kargoya hasar tutanaÄŸÄ± aÃ§Ä±lamaz.", takip_no)
 
         gonderi.durum_degistir("HASARLI", aciklama)
         odenecek_tutar = self.tazminat_hesapla(takip_no, False)
@@ -107,7 +107,7 @@ class KargoServisi:
 
     def kargo_etiketi_yazdir(self, takip_no):
         gonderi = self._repo.bul(takip_no)
-        etiket = f"TAKIP: {gonderi.takip_no} | ALICI: {gonderi.alici_adi} | UCRET: {gonderi.ucret_hesapla()} TL"
+        etiket = f"TAKIP: {gonderi.takip_no} | ALICI: {gonderi.alici_ad} | UCRET: {gonderi.ucret_hesapla()} TL"
         return etiket
 
     def sehre_gore_dagilim_raporu(self):
@@ -152,6 +152,7 @@ class KargoServisi:
             "hasarli": hasarli,
             "toplam_gelir_tl": self.toplam_ucret_hesapla(),
         }
+
 
 
 
