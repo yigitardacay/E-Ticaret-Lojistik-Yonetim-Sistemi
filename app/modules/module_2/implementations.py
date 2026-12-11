@@ -37,7 +37,6 @@ class StandartSiparis(SiparisTaban):
         return {"teslimat_gunu": veri.get("teslimat_gunu", 5)}
 # Hızlı teslimatlı ve ek ücretli sipariş türü
 class HizliSiparis(SiparisTaban):
-    TESLIMAT_GUNU = 1
     # Hızlı siparişi hızlı teslimat ücretiyle oluşturur
     def __init__(self, siparis_no, musteri_adi, urunler, siparis_tarihi=None, hizli_teslimat_ucreti=0.0, kargo_ucreti=0.0):
         super().__init__(siparis_no, musteri_adi, urunler, siparis_tarihi, kargo_ucreti)
@@ -133,16 +132,24 @@ class BellekStokArayuzu(StokArayuzuTaban):
     # stok kodu için mevcut stok miktarını verir
     def adet_getir(self, stok_kodu):
         return self._stok.get(stok_kodu, 0)
- # Yeterli stok olup olmadığını söyler
+    # Hareket miktarının pozitif tam sayı olduğunu denetler
+    @staticmethod
+    def _miktar_dogrula(adet):
+        if isinstance(adet, bool) or not isinstance(adet, int) or adet <= 0:
+            raise ValueError("Miktar pozitif tam sayı olmalıdır.")
+    # Yeterli stok olup olmadığını söyler
     def stok_var_mi(self, stok_kodu, adet):
+         self._miktar_dogrula(adet)
         return self._stok.get(stok_kodu, 0) >= adet
     # Stoktan düşer, yetmezse hata verir
     def stok_azalt(self, stok_kodu, adet):
+        self._miktar_dogrula(adet)
         if not self.stok_var_mi(stok_kodu, adet):
             raise ValueError(f"{stok_kodu} için yeterli stok yok.")
         self._stok[stok_kodu] -= adet
     # Stoğa geri ekler
     def stok_artir(self, stok_kodu, adet):
+        self._miktar_dogrula(adet)
         self._stok[stok_kodu] = self._stok.get(stok_kodu, 0) + adet
 # Depo servisinin ilgili fonksiyonlarını dışarıdan alır
 class FonksiyonStokArayuzu(StokArayuzuTaban):
@@ -170,6 +177,8 @@ class SiparisServisi:
     def __init__(self, veri_deposu, stok_arayuzu=None, baslangic_no=1):
         if stok_arayuzu is not None and not isinstance(stok_arayuzu, StokArayuzuTaban):
             raise TypeError("Stok arayüzü StokArayuzuTaban olmalıdır.")
+        if not all(hasattr(veri_deposu, ad) for ad in ("ekle", "guncelle", "no_ile_bul", "var_mi")):
+            raise TypeError("Veri deposu gerekli metotlara sahip olmalıdır.")
         self._veri_deposu = veri_deposu
         self._stok_arayuzu = stok_arayuzu
         self._sonraki_no = baslangic_no
@@ -263,12 +272,21 @@ class SiparisServisi:
         return siparis
     # Stoğu kontrol edip düşürerek siparişi onaylar
     def siparisi_onayla(self, siparis_no):
+        # Stoğu kontrol edip düşürerek siparişi onaylar
+    def siparisi_onayla(self, siparis_no):
         siparis = self.siparis_getir(siparis_no)
         self._gecisi_denetle(siparis, "approved")
+        onceki_durum, onceki_gecmis = siparis.durum, siparis.gecmis
         if self._stok_arayuzu is not None:
             self._stok_ayir(siparis)
         siparis.onayla()
-        self._veri_deposu.guncelle(siparis)
+        try:
+            self._veri_deposu.guncelle(siparis)
+        except Exception:
+            siparis._durum, siparis._gecmis = onceki_durum, onceki_gecmis
+            if self._stok_arayuzu is not None:
+                self._stok_iade_et(siparis.urunler)
+            raise
         return siparis
     # approved siparişi paketlenmiş yapar
     def siparisi_paketle(self, siparis_no):
