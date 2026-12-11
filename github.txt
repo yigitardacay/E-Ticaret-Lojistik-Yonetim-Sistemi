@@ -1,9 +1,9 @@
-Ekip numarası: 09
-Ekip adı: CLAY
-Repo bağlantısı: https://github.com/yigitardacay/E-Ticaret-Lojistik-Yonetim-Sistemi
+Ekip Numarası: 09
+Ekip Adı: CLAY
+Repo Bağlantısı: https://github.com/yigitardacay/E-Ticaret-Lojistik-Yonetim-Sistemi
 
 Üyeler:
-Onur Yurdakul - GumballForLXRD
-Kahraman Gökçe - kahramangokce2007-lab
-Berktuğ Öztürk - OZTRK61
-Yiğit Arda Çay - yigitardacay
+1. Onur Yurdakul - GumballForLXRD
+2. Kahraman Gökçe - kahramangokce2007-lab
+3. Berktuğ Öztürk - OZTRK61
+4. Yiğit Arda Çay - yigitardacay
