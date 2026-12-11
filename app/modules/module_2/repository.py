@@ -98,17 +98,35 @@ class JsonSiparisVeriDeposu(SiparisVeriDeposu):
     # Sipariş ekler ve dosyayı günceller
     def ekle(self, siparis):
         super().ekle(siparis)
-        self.kaydet()
+        try:
+            self.kaydet()
+        except Exception:
+            self._siparisler.pop(siparis.siparis_no)
+            raise
     # Sipariş siler ve dosyayı günceller
     def sil(self, siparis_no):
         silinen = super().sil(siparis_no)
-        self.kaydet()
+        try:
+            self.kaydet()
+        except Exception:
+            self._siparisler[siparis_no] = silinen
+            raise
         return silinen
     # Sipariş günceller ve dosyayı günceller
     def guncelle(self, siparis):
+        onceki = self._siparisler.get(siparis.siparis_no)
         super().guncelle(siparis)
-        self.kaydet()
+        try:
+            self.kaydet()
+        except Exception:
+            self._siparisler[siparis.siparis_no] = onceki
+            raise
     # Tüm kayıtları siler ve dosyayı günceller
     def temizle(self):
+         onceki = self._siparisler
         super().temizle()
-        self.kaydet()
+        try:
+            self.kaydet()
+        except Exception:
+            self._siparisler = onceki
+            raise
